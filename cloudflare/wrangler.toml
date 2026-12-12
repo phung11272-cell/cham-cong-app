@@ -5,7 +5,7 @@ compatibility_date = "2026-12-12"
 [[d1_databases]]
 binding = "DB"
 database_name = "cham-cong-sync"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "e4c8a9a4-3061-4783-aa9f-513af03b3a0e"
 
 [triggers]
 crons = ["0 23 * * *"]
