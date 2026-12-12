@@ -1,0 +1,11 @@
+name = "cham-cong-cloud-sync"
+main = "worker.js"
+compatibility_date = "2026-12-12"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cham-cong-sync"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[triggers]
+crons = ["0 23 * * *"]
