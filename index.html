@@ -4344,7 +4344,7 @@ function rowUpdateStamp(row){
 const keys=['updatedAt','UpdatedAt','modifiedAt','ModifiedAt','LastModified','Last Modified','Updated On','Update Date','Modified Date'];
 for(const key of keys){const value=row&&row[key];if(value===undefined||value===null||value==='')continue;
 if(typeof value==='number'&&Number.isFinite(value)&&value>0)return value;
-const text=String(value).trim();if(/^\\d{4}-\\d{2}-\\d{2}(?:T| )/.test(text)){const stamp=Date.parse(text);if(Number.isFinite(stamp))return stamp;}
+const text=String(value).trim();if(/^\d{4}-\d{2}-\d{2}(?:T| )/.test(text)){const stamp=Date.parse(text);if(Number.isFinite(stamp))return stamp;}
 }return 0;
 }
 function findAmbiguousConflicts(local,cloud){
