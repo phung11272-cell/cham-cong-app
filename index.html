@@ -4419,7 +4419,8 @@ let log={};
 try{log=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(_){log={};}
 function render(){document.querySelectorAll('#ccV14Card .cc14source').forEach(card=>{const k=card.dataset.source,v=log[k],node=card.querySelector('.cc14status');if(v)node.textContent='Nhập gần nhất: '+new Date(v.at).toLocaleString('vi-VN')+' · '+v.file;});}
 function say(t){const n=$('ccV14Log');if(n)n.textContent=t;}
-const toolbar=document.querySelector('.topbar-actions');const collectButton=$('ccV14Fab');if(toolbar&&collectButton){collectButton.classList.add('btn');collectButton.style.background='#0f766e';collectButton.style.color='#fff';toolbar.appendChild(collectButton);}\ncollectButton?.addEventListener('click',()=>{$('ccV14Panel').classList.add('open');render();});
+const toolbar=document.querySelector('.topbar-actions');const collectButton=$('ccV14Fab');if(toolbar&&collectButton){collectButton.classList.add('btn');collectButton.style.background='#0f766e';collectButton.style.color='#fff';toolbar.appendChild(collectButton);}
+collectButton?.addEventListener('click',()=>{$('ccV14Panel').classList.add('open');render();});
 $('ccV14Close')?.addEventListener('click',()=>$('ccV14Panel').classList.remove('open'));
 $('ccV14Panel')?.addEventListener('click',e=>{if(e.target===$('ccV14Panel'))$('ccV14Panel').classList.remove('open');});
 $('ccV14Import')?.addEventListener('click',()=>{const input=$('fileInput');if(!input){say('Không tìm thấy bộ nhập file hiện có của V13. Vui lòng tải lại trang và thử lại.');return;}input.click();});
