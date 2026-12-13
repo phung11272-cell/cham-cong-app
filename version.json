@@ -1,12 +1,11 @@
 {
   "app": "ChamCong",
-  "latestVersion": "14.4",
+  "latestVersion": "14.5",
   "releaseDate": "2026-12-13",
   "notes": [
-    "Thêm trung tâm quản trị tài khoản Admin/Viewer.",
-    "Admin tạo tài khoản, đổi quyền, khóa/mở khóa và đặt lại mật khẩu.",
-    "Quản lý phiên đăng nhập trên thiết bị và thu hồi phiên.",
-    "Xem 100 nhật ký hoạt động gần nhất.",
-    "Không xóa hoặc thay đổi dữ liệu chấm công lịch sử trên thiết bị."
+    "Thêm chế độ Viewer chỉ xem với cảnh báo rõ ràng trên giao diện.",
+    "Viewer bị chặn các thao tác chỉnh sửa, xóa, tạo mới, nhập và gửi biểu mẫu ở giao diện.",
+    "Giữ quyền tìm kiếm, lọc, xem chi tiết, xuất và in báo cáo.",
+    "Máy chủ vẫn là lớp phân quyền cuối cùng; không thay đổi dữ liệu chấm công lịch sử hoặc cấu trúc IndexedDB."
   ]
 }
