@@ -1,11 +1,12 @@
 {
   "app": "ChamCong",
-  "latestVersion": "14.5",
+  "latestVersion": "14.6",
   "releaseDate": "2026-12-13",
   "notes": [
-    "Thêm chế độ Viewer chỉ xem với cảnh báo rõ ràng trên giao diện.",
-    "Viewer bị chặn các thao tác chỉnh sửa, xóa, tạo mới, nhập và gửi biểu mẫu ở giao diện.",
-    "Giữ quyền tìm kiếm, lọc, xem chi tiết, xuất và in báo cáo.",
-    "Máy chủ vẫn là lớp phân quyền cuối cùng; không thay đổi dữ liệu chấm công lịch sử hoặc cấu trúc IndexedDB."
+    "Thêm trung tâm theo dõi bảo mật dành cho Admin.",
+    "Xem các lượt đăng nhập thành công gần đây trong 24 giờ, gồm tài khoản, thời gian, thiết bị và IP ghi nhận.",
+    "Cảnh báo khi phát hiện lượt đăng nhập mới trong lúc bảng bảo mật đang mở.",
+    "Danh sách thiết bị hiển thị trạng thái phiên và thời điểm hoạt động được cập nhật tối đa mỗi 5 phút.",
+    "Không thêm bảng D1, không thay đổi sync_state, lịch sử chấm công hoặc IndexedDB."
   ]
 }
