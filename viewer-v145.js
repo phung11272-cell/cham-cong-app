@@ -5,11 +5,11 @@ const USER_KEY='CHAMCONG_AUTH_USER_V143';
 const STYLE_ID='ccViewerReadonlyStyle';
 const BANNER_ID='ccViewerReadonlyBanner';
 let active=false, observer=null;
-const MUTATION_WORDS=/(^|\\b)(lưu|ghi dữ liệu|xóa|xoá|sửa|chỉnh sửa|thêm mới|thêm|tạo mới|nhập dữ liệu|nhập file|import|upload|tải lên|cập nhật|xác nhận|hủy|huỷ|delete|remove|edit|save|update|create|submit|write)(\\b|$)/i;
+const MUTATION_WORDS=/(^|\b)(lưu|ghi dữ liệu|xóa|xoá|sửa|chỉnh sửa|thêm mới|thêm|tạo mới|nhập dữ liệu|nhập file|import|upload|tải lên|cập nhật|xác nhận|hủy|huỷ|delete|remove|edit|save|update|create|submit|write)(\b|$)/i;
 const SAFE_WORDS=/(xem|lọc|tìm kiếm|tìm|search|filter|chi tiết|đóng|mở|quay lại|trước|sau|next|previous|refresh|làm mới|tải lại|export|xuất|in|print|phiên bản|tài khoản|đăng xuất|đồng bộ|sync)/i;
 function user(){try{return JSON.parse(sessionStorage.getItem(USER_KEY)||'null');}catch(_){return null;}}
 function isViewer(){const u=user();return !!u&&String(u.role||'').toLowerCase()==='viewer'&&!u.forcePasswordChange;}
-function textOf(el){return [el.innerText,el.textContent,el.value,el.getAttribute('aria-label'),el.title,el.id,el.name,el.getAttribute('onclick'),el.getAttribute('data-action')].filter(Boolean).join(' ').replace(/\\s+/g,' ').trim();}
+function textOf(el){return [el.innerText,el.textContent,el.value,el.getAttribute('aria-label'),el.title,el.id,el.name,el.getAttribute('onclick'),el.getAttribute('data-action')].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();}
 function isMutation(el){
  if(!el||!(el instanceof Element))return false;
  if(el.closest('#ccAuthPanel,#ccAdminPanel'))return false;
