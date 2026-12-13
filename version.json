@@ -1,11 +1,11 @@
 {
   "app": "ChamCong",
-  "latestVersion": "14.7",
+  "latestVersion": "14.8",
   "releaseDate": "2026-12-13",
   "notes": [
-    "Thêm bảng tổng quan số lượng tài khoản Admin/Viewer và thiết bị đang đăng nhập.",
-    "Thống kê nhật ký hoạt động trong 7 ngày và 20 sự kiện gần nhất.",
-    "Chỉ hiển thị metadata quản trị; không truy cập nội dung chấm công hoặc thay đổi IndexedDB.",
-    "Không thay đổi cơ chế đồng bộ và không bật bắt buộc đăng nhập."
+    "Thêm trung tâm nhật ký Admin: tìm kiếm theo tài khoản, loại hoạt động và nội dung.",
+    "Cho phép lọc sự kiện và xuất nhật ký máy chủ ra CSV.",
+    "Hiển thị rõ phạm vi nhật ký hiện có; không khẳng định theo dõi từng dòng chấm công.",
+    "Giữ nguyên IndexedDB, lịch sử chấm công và cơ chế đồng bộ hiện tại."
   ]
 }
