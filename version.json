@@ -1,11 +1,12 @@
 {
   "app": "ChamCong",
-  "latestVersion": "14.3",
+  "latestVersion": "14.4",
   "releaseDate": "2026-12-13",
   "notes": [
-    "Thêm giao diện đăng nhập tài khoản Admin/Viewer kết nối Cloudflare Worker.",
-    "Hỗ trợ phiên đăng nhập theo tab, xác thực Bearer token khi đồng bộ.",
-    "Hỗ trợ đổi mật khẩu lần đầu và đăng xuất.",
-    "Giữ nguyên IndexedDB và dữ liệu chấm công hiện có; chưa tự bật bảo mật bắt buộc trên máy chủ."
+    "Thêm trung tâm quản trị tài khoản Admin/Viewer.",
+    "Admin tạo tài khoản, đổi quyền, khóa/mở khóa và đặt lại mật khẩu.",
+    "Quản lý phiên đăng nhập trên thiết bị và thu hồi phiên.",
+    "Xem 100 nhật ký hoạt động gần nhất.",
+    "Không xóa hoặc thay đổi dữ liệu chấm công lịch sử trên thiết bị."
   ]
 }
