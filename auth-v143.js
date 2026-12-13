@@ -1,0 +1,45 @@
+/* ChamCong V14.3 - account login bridge for Cloud Sync V2 */
+(()=>{'use strict';
+const WORKER='https://cham-cong-cloud-sync.phung11272.workers.dev';
+const TOKEN_KEY='CHAMCONG_AUTH_TOKEN_V143', USER_KEY='CHAMCONG_AUTH_USER_V143';
+const originalFetch=window.fetch.bind(window);
+let authRequired=false, user=null, panel, statusNode, busy=false;
+const token=()=>sessionStorage.getItem(TOKEN_KEY)||'';
+const save=(t,u)=>{sessionStorage.setItem(TOKEN_KEY,t);sessionStorage.setItem(USER_KEY,JSON.stringify(u));user=u;renderUser();};
+const clear=()=>{sessionStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem(USER_KEY);user=null;renderUser();};
+try{user=JSON.parse(sessionStorage.getItem(USER_KEY)||'null');}catch(_){user=null;}
+function el(id){return document.getElementById(id);}
+function say(s,bad=false){if(statusNode){statusNode.textContent=s;statusNode.style.color=bad?'#991b1b':'#334155';statusNode.style.background=bad?'#fee2e2':'#f1f5f9';}}
+function renderUser(){const n=el('ccAuthUser');if(n)n.textContent=user?('Đăng nhập: '+user.username+' · '+(user.role==='admin'?'ADMIN':'VIEWER')):'Chưa đăng nhập';}
+function show(force=false){panel.hidden=false;panel.dataset.required=force?'1':'0';el('ccAuthLoginBox').hidden=!!user;el('ccAuthPasswordBox').hidden=!(user&&user.forcePasswordChange);el('ccAuthAccountBox').hidden=!(user&&!user.forcePasswordChange);if(force&&!user)say('Máy chủ đã bật bảo mật. Vui lòng đăng nhập để tiếp tục đồng bộ.',true);}
+function hide(){if(user&&user.forcePasswordChange){say('Bạn phải đổi mật khẩu lần đầu trước khi đóng bước xác thực.',true);return;}if(authRequired&&!token()){say('Cần đăng nhập để đồng bộ dữ liệu.',true);return;}panel.hidden=true;}
+function makeUI(){
+const css=document.createElement('style');css.textContent='#ccAuthFab{border:0;border-radius:8px;padding:8px 12px;background:#334155;color:#fff;font-weight:700;cursor:pointer}#ccAuthPanel{position:fixed;inset:0;z-index:100001;background:#0f172a88;display:flex;align-items:center;justify-content:center;padding:16px;font:14px/1.5 Segoe UI,Arial,sans-serif}#ccAuthPanel[hidden]{display:none}#ccAuthCard{width:min(420px,100%);background:#fff;border-radius:16px;padding:20px;box-shadow:0 20px 60px #0004;color:#0f172a}#ccAuthCard h3{margin:0 0 8px;font-size:20px}#ccAuthCard p{color:#64748b;margin:5px 0 12px}#ccAuthCard label{display:block;font-weight:700;margin:10px 0 4px}#ccAuthCard input{width:100%;box-sizing:border-box;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}#ccAuthCard button{border:0;border-radius:8px;padding:10px 13px;background:#1d4ed8;color:#fff;font-weight:700;cursor:pointer;margin:10px 6px 0 0}#ccAuthCard button.secondary{background:#e2e8f0;color:#0f172a}#ccAuthStatus{padding:10px;border-radius:8px;background:#f1f5f9;margin-top:12px;overflow-wrap:anywhere}#ccAuthUser{font-weight:700;color:#0f766e;margin:8px 0}';
+document.head.appendChild(css);
+const fab=document.createElement('button');fab.id='ccAuthFab';fab.type='button';fab.textContent='👤 Tài khoản';
+const toolbar=document.querySelector('.topbar-actions');if(toolbar)toolbar.appendChild(fab);else document.body.appendChild(fab);
+panel=document.createElement('section');panel.id='ccAuthPanel';panel.hidden=true;panel.innerHTML='<div id="ccAuthCard"><h3>🔐 Tài khoản Chấm Công</h3><p>Đăng nhập theo quyền Admin hoặc Viewer. Mật khẩu không được lưu trên thiết bị.</p><div id="ccAuthUser">Chưa đăng nhập</div><div id="ccAuthLoginBox"><label for="ccAuthUsername">Tên đăng nhập</label><input id="ccAuthUsername" autocomplete="username" maxlength="80"><label for="ccAuthPassword">Mật khẩu</label><input id="ccAuthPassword" type="password" autocomplete="current-password" maxlength="128"><button id="ccAuthLogin" type="button">Đăng nhập</button></div><div id="ccAuthPasswordBox" hidden><b>🔑 Cần đổi mật khẩu lần đầu</b><label for="ccAuthCurrent">Mật khẩu tạm thời</label><input id="ccAuthCurrent" type="password" autocomplete="current-password"><label for="ccAuthNew">Mật khẩu mới (ít nhất 12 ký tự)</label><input id="ccAuthNew" type="password" autocomplete="new-password"><label for="ccAuthNew2">Nhập lại mật khẩu mới</label><input id="ccAuthNew2" type="password" autocomplete="new-password"><button id="ccAuthChange" type="button">Đổi mật khẩu</button></div><div id="ccAuthAccountBox" hidden><button id="ccAuthLogout" class="secondary" type="button">Đăng xuất</button></div><div id="ccAuthStatus" role="status">Đang kiểm tra trạng thái bảo mật…</div><div style="display:flex;justify-content:flex-end"><button id="ccAuthClose" class="secondary" type="button">Đóng</button></div></div>';
+document.body.appendChild(panel);statusNode=el('ccAuthStatus');renderUser();
+fab.onclick=()=>show(false);el('ccAuthClose').onclick=hide;
+el('ccAuthLogin').onclick=login;el('ccAuthChange').onclick=changePassword;el('ccAuthLogout').onclick=logout;
+}
+async function raw(path,method='GET',body=null,bearer=true){const headers={};if(body!==null)headers['Content-Type']='application/json';if(bearer&&token())headers.Authorization='Bearer '+token();const r=await originalFetch(WORKER+path,{method,headers,body:body===null?undefined:JSON.stringify(body),cache:'no-store'});const d=await r.json().catch(()=>({error:'Phản hồi máy chủ không hợp lệ.'}));if(!r.ok){const e=new Error(d.message||d.error||('HTTP '+r.status));e.status=r.status;throw e;}return d;}
+async function login(){if(busy)return;busy=true;try{say('Đang xác thực…');const d=await raw('/api/auth/login','POST',{username:el('ccAuthUsername').value.trim(),password:el('ccAuthPassword').value,deviceLabel:(navigator.userAgent||'Browser').slice(0,70)},false);save(d.token,d.user);el('ccAuthPassword').value='';if(d.user.forcePasswordChange){show(true);say('Đăng nhập lần đầu: vui lòng đổi mật khẩu tạm thời.');}else{show(false);say('Đăng nhập thành công. Quyền: '+d.user.role.toUpperCase()+'.');if(!authRequired)panel.hidden=true;}}catch(e){say(e.message,true);}finally{busy=false;}}
+async function changePassword(){const a=el('ccAuthNew').value,b=el('ccAuthNew2').value;if(a.length<12)return say('Mật khẩu mới phải có ít nhất 12 ký tự.',true);if(a!==b)return say('Hai mật khẩu mới không khớp.',true);try{await raw('/api/auth/password','POST',{currentPassword:el('ccAuthCurrent').value,newPassword:a});user.forcePasswordChange=false;sessionStorage.setItem(USER_KEY,JSON.stringify(user));el('ccAuthPasswordBox').hidden=true;el('ccAuthAccountBox').hidden=false;say('Đổi mật khẩu thành công.');}catch(e){say(e.message,true);}}
+async function logout(){try{if(token())await raw('/api/auth/logout','POST',{});}catch(_){}clear();show(authRequired);say(authRequired?'Đã đăng xuất. Cần đăng nhập để tiếp tục.':'Đã đăng xuất.');}
+async function initialize(){
+makeUI();
+try{const st=await originalFetch(WORKER+'/api/status?authcheck='+Date.now(),{cache:'no-store'}).then(r=>r.json());authRequired=st.authRequired===true; if(authRequired){if(token()){try{const me=await raw('/api/auth/me');user=me.user;sessionStorage.setItem(USER_KEY,JSON.stringify(user));renderUser();}catch(_){clear();}}if(!token())show(true);else if(user&&user.forcePasswordChange)show(true);else say('Bảo mật máy chủ đang bật. Tài khoản đã xác thực.');}else say('Máy chủ đang ở chế độ tương thích. Đăng nhập sẽ được sử dụng khi Admin bật AUTH_REQUIRED.');}
+catch(e){say('Không kiểm tra được máy chủ: '+e.message,true);}
+}
+const wrappedFetch=async(input,init={})=>{
+let url='';try{url=typeof input==='string'?input:input.url;}catch(_){}
+if(url.startsWith(WORKER+'/api/sync')&&token()){const h=new Headers(init.headers||(input instanceof Request?input.headers:undefined));h.set('Authorization','Bearer '+token());init={...init,headers:h};}
+const response=await originalFetch(input,init);
+if(url.startsWith(WORKER+'/api/sync')&&response.status===401&&authRequired){show(true);say('Phiên đăng nhập hết hạn hoặc chưa đăng nhập. Hãy đăng nhập lại.',true);}
+if(url.startsWith(WORKER+'/api/sync')&&response.status===403&&authRequired){say('Tài khoản Viewer không có quyền ghi dữ liệu lên máy chủ.',true);}
+return response;
+};
+window.fetch=wrappedFetch;
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize,{once:true});else initialize();
+})();

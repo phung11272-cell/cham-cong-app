@@ -1,11 +1,11 @@
 {
   "app": "ChamCong",
-  "latestVersion": "14.2",
+  "latestVersion": "14.3",
   "releaseDate": "2026-12-13",
   "notes": [
-    "Thêm kiểm tra phiên bản tự động khi mở ứng dụng và mỗi 60 giây.",
-    "Hiển thị phiên bản đang chạy, phiên bản mới nhất và nội dung cập nhật.",
-    "Thông báo khi có phiên bản mới; cho phép tải lại ứng dụng.",
-    "Không xóa hoặc ghi đè dữ liệu chấm công lưu trên thiết bị."
+    "Thêm giao diện đăng nhập tài khoản Admin/Viewer kết nối Cloudflare Worker.",
+    "Hỗ trợ phiên đăng nhập theo tab, xác thực Bearer token khi đồng bộ.",
+    "Hỗ trợ đổi mật khẩu lần đầu và đăng xuất.",
+    "Giữ nguyên IndexedDB và dữ liệu chấm công hiện có; chưa tự bật bảo mật bắt buộc trên máy chủ."
   ]
 }
