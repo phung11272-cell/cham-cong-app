@@ -1,12 +1,11 @@
 {
   "app": "ChamCong",
-  "latestVersion": "14.6",
+  "latestVersion": "14.7",
   "releaseDate": "2026-12-13",
   "notes": [
-    "Thêm trung tâm theo dõi bảo mật dành cho Admin.",
-    "Xem các lượt đăng nhập thành công gần đây trong 24 giờ, gồm tài khoản, thời gian, thiết bị và IP ghi nhận.",
-    "Cảnh báo khi phát hiện lượt đăng nhập mới trong lúc bảng bảo mật đang mở.",
-    "Danh sách thiết bị hiển thị trạng thái phiên và thời điểm hoạt động được cập nhật tối đa mỗi 5 phút.",
-    "Không thêm bảng D1, không thay đổi sync_state, lịch sử chấm công hoặc IndexedDB."
+    "Thêm bảng tổng quan số lượng tài khoản Admin/Viewer và thiết bị đang đăng nhập.",
+    "Thống kê nhật ký hoạt động trong 7 ngày và 20 sự kiện gần nhất.",
+    "Chỉ hiển thị metadata quản trị; không truy cập nội dung chấm công hoặc thay đổi IndexedDB.",
+    "Không thay đổi cơ chế đồng bộ và không bật bắt buộc đăng nhập."
   ]
 }
