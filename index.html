@@ -4374,5 +4374,64 @@ function start(){makeUI();if(cfg.enabled)say('Đang kết nối Cloud Sync…');
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
+
+<!-- CHAMCONG V14 BROWSER COLLECTOR (safe additive layer; keeps V13/IndexedDB intact) -->
+<style id="ccV14Style">
+#ccV14Fab{position:fixed;right:18px;bottom:92px;z-index:99980;border:0;border-radius:999px;padding:13px 18px;background:#0f766e;color:#fff;font-weight:800;box-shadow:0 8px 28px #0f172a35;cursor:pointer}
+#ccV14Panel{position:fixed;inset:0;z-index:99990;background:#0f172a80;display:none;align-items:center;justify-content:center;padding:14px}
+#ccV14Panel.open{display:flex}
+#ccV14Card{width:min(760px,100%);max-height:88vh;overflow:auto;background:#fff;color:#0f172a;border-radius:18px;padding:20px;box-shadow:0 20px 70px #0004;font:14px/1.5 system-ui,sans-serif}
+#ccV14Card h2{margin:0 0 6px;font-size:21px}#ccV14Card p{margin:6px 0 14px;color:#475569}
+.cc14grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cc14source{border:1px solid #dbe3ed;border-radius:12px;padding:13px;background:#f8fafc}
+.cc14source strong{display:block;font-size:14px;margin-bottom:5px}
+.cc14source small{display:block;color:#64748b;min-height:34px}
+.cc14source a{display:inline-block;margin-top:8px;background:#e0f2fe;color:#075985;text-decoration:none;padding:7px 10px;border-radius:8px;font-weight:700}
+.cc14status{margin-top:8px;font-size:12px;color:#64748b}
+#ccV14Import{margin-top:14px;width:100%;border:0;border-radius:10px;padding:12px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer}
+#ccV14Close{float:right;border:0;background:#e2e8f0;border-radius:8px;padding:7px 10px;cursor:pointer}
+#ccV14Log{margin-top:12px;padding:10px;border-radius:10px;background:#f1f5f9;color:#334155;white-space:pre-wrap}
+@media(max-width:560px){.cc14grid{grid-template-columns:1fr}#ccV14Fab{right:12px;bottom:80px}}
+</style>
+<button id="ccV14Fab" type="button">📥 Thu thập dữ liệu V14</button>
+<div id="ccV14Panel" role="dialog" aria-modal="true" aria-label="Trung tâm thu thập dữ liệu V14">
+ <div id="ccV14Card">
+  <button id="ccV14Close" type="button">Đóng ✕</button>
+  <h2>📥 Trung tâm thu thập dữ liệu · V14</h2>
+  <p>Mở từng nguồn Jabil, xuất file theo quyền được cấp, sau đó chọn file để ứng dụng nhập bằng bộ đọc dữ liệu sẵn có của V13. Dữ liệu cũ không bị xóa.</p>
+  <div class="cc14grid">
+   <div class="cc14source" data-source="turnstile"><strong>1. Power BI · 08_FILO_RAWDATA</strong><small>Xuất dữ liệu chi tiết (Underlying data) từ báo cáo.</small><a target="_blank" rel="noopener noreferrer" href="https://app.powerbi.com/groups/me/reports/6e8552c5-1b9b-401b-ae56-9a4eb05dd595/ReportSection1cc27c6446b865b384f6?experience=power-bi">Mở Power BI ↗</a><div class="cc14status">Chưa ghi nhận lần nhập</div></div>
+   <div class="cc14source" data-source="timeAttend"><strong>2. HCMHR · TimeAttend</strong><small>Xuất file chấm công Excel/CSV.</small><a target="_blank" rel="noopener noreferrer" href="https://hcmhr.jblapps.com/eDB/TA/TimeAttend.aspx">Mở TimeAttend ↗</a><div class="cc14status">Chưa ghi nhận lần nhập</div></div>
+   <div class="cc14source" data-source="leaveTickets"><strong>3. HCMHR · Leave Ticket List</strong><small>Xuất danh sách phiếu nghỉ phép.</small><a target="_blank" rel="noopener noreferrer" href="https://hcmhr.jblapps.com/eDB/LV/LVTicketList.aspx">Mở Leave ↗</a><div class="cc14status">Chưa ghi nhận lần nhập</div></div>
+   <div class="cc14source" data-source="taaTickets"><strong>4. HCMHR · Time Adjustment</strong><small>Xuất danh sách phiếu điều chỉnh giờ công.</small><a target="_blank" rel="noopener noreferrer" href="https://hcmhr.jblapps.com/eDB/TA/TATicketList.aspx">Mở Time Adjustment ↗</a><div class="cc14status">Chưa ghi nhận lần nhập</div></div>
+  </div>
+  <button id="ccV14Import" type="button">Chọn file đã xuất để nhập vào Chấm Công</button>
+  <div id="ccV14Log" role="status">Sẵn sàng. Sau khi xuất file từ các trang nguồn, chọn tối đa 5 file cùng lúc.</div>
+  <p><b>Giới hạn hiện tại:</b> Trình duyệt không được phép tự đọc tab khác hoặc tự tải dữ liệu từ website Jabil qua phiên đăng nhập. Vì vậy bản thử nghiệm này hỗ trợ mở nguồn và nhập file bằng thao tác người dùng. Tự động hoàn toàn cần API hoặc cơ chế tích hợp được Jabil phê duyệt.</p>
+ </div>
+</div>
+<script id="ccV14Collector">
+(()=>{'use strict';
+const KEY='CHAMCONG_V14_COLLECTOR_LOG';
+const sources={turnstile:'Power BI / 08_FILO_RAWDATA',timeAttend:'HCMHR / TimeAttend',leaveTickets:'HCMHR / LVTicketList',taaTickets:'HCMHR / TATicketList'};
+const $=id=>document.getElementById(id);
+let log={};
+try{log=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(_){log={};}
+function render(){document.querySelectorAll('#ccV14Card .cc14source').forEach(card=>{const k=card.dataset.source,v=log[k],node=card.querySelector('.cc14status');if(v)node.textContent='Nhập gần nhất: '+new Date(v.at).toLocaleString('vi-VN')+' · '+v.file;});}
+function say(t){const n=$('ccV14Log');if(n)n.textContent=t;}
+$('ccV14Fab')?.addEventListener('click',()=>{$('ccV14Panel').classList.add('open');render();});
+$('ccV14Close')?.addEventListener('click',()=>$('ccV14Panel').classList.remove('open'));
+$('ccV14Panel')?.addEventListener('click',e=>{if(e.target===$('ccV14Panel'))$('ccV14Panel').classList.remove('open');});
+$('ccV14Import')?.addEventListener('click',()=>{const input=$('fileInput');if(!input){say('Không tìm thấy bộ nhập file hiện có của V13. Vui lòng tải lại trang và thử lại.');return;}input.click();});
+const input=$('fileInput');
+if(input){input.addEventListener('change',()=>{const files=Array.from(input.files||[]);if(!files.length)return;const now=new Date().toISOString();let mapped=[];for(const f of files){const n=f.name.toLowerCase();let k='';if(n.includes('timeattend'))k='timeAttend';else if(n.includes('lv ticket')||n.includes('lv_ticket')||n.includes('lvticket')||n.includes('leave'))k='leaveTickets';else if(n.includes('ta ticket')||n.includes('ta_ticket')||n.includes('taaticket')||n.includes('adjustment'))k='taaTickets';else if(n.includes('turnstile')||n.includes('smoking')||n.includes('raw data')||n.endsWith('.csv'))k='turnstile';if(k){log[k]={at:now,file:f.name};mapped.push(sources[k]+' ← '+f.name);}}
+localStorage.setItem(KEY,JSON.stringify(log));render();say(files.length+' file đã chuyển vào bộ nhập dữ liệu V13.\n'+(mapped.join('\n')||'Chưa phân loại được theo tên file; bộ đọc V13 sẽ thử nhận diện theo tiêu đề cột.')+'\nKiểm tra thông báo nhập file của ứng dụng để xác nhận số dòng thêm mới/cập nhật.');},true);}
+const status=$('uploadStatus');
+if(status&&window.MutationObserver){new MutationObserver(()=>{const t=(status.textContent||'').trim();if(t){const n=$('ccV14Log');if(n)n.textContent='Trạng thái bộ nhập V13: '+t;}}).observe(status,{childList:true,subtree:true,characterData:true});}
+render();
+})();
+</script>
+<!-- END CHAMCONG V14 BROWSER COLLECTOR -->
+
 </body>
 </html>
