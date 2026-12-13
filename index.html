@@ -4309,14 +4309,14 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
 const CFG_KEY='CHAMCONG_V13_SYNC_CONFIG',DB_NAME='ChamCongOfflineDB',DB_STORE='app',DB_KEY='main-state';
 let cfg={endpoint:'',code:'',enabled:false,...JSON.parse(localStorage.getItem(CFG_KEY)||'{}')},busy=false,localFingerprint='',remoteRevision=-1,panel,statusEl,syncNowBtn;
 const style=document.createElement('style');
-style.textContent='#ccSyncFab{position:fixed;right:22px;bottom:22px;z-index:99998;border:0;border-radius:999px;padding:13px 18px;background:#1d4ed8;color:white;font-weight:700;box-shadow:0 8px 28px #0f172a35;cursor:pointer}#ccSyncPanel{position:fixed;right:18px;bottom:82px;width:min(390px,calc(100vw - 28px));z-index:99999;background:#fff;border:1px solid #dbe3ef;border-radius:16px;padding:16px;box-shadow:0 18px 55px #0f172a30;font:14px/1.45 Segoe UI,Arial;color:#0f172a}#ccSyncPanel[hidden]{display:none}#ccSyncPanel h3{margin:0 0 10px;font-size:17px}#ccSyncPanel label{display:block;font-weight:600;margin:10px 0 5px}#ccSyncPanel input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}#ccSyncPanel .ccrow{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}#ccSyncPanel button{border:0;border-radius:8px;padding:9px 12px;background:#1d4ed8;color:white;font-weight:700;cursor:pointer}#ccSyncPanel button.secondary{background:#e2e8f0;color:#0f172a}#ccSyncStatus{margin-top:10px;padding:9px;border-radius:8px;background:#f1f5f9;overflow-wrap:anywhere}#ccSyncHint{color:#64748b;font-size:12px;margin-top:8px}';
+style.textContent='#ccSyncFab{border:1px solid transparent;border-radius:8px;padding:8px 14px;background:#1d4ed8;color:white;font-weight:700;cursor:pointer;font:600 13px 'Segoe UI',Arial,sans-serif;display:inline-flex;align-items:center;gap:6px}#ccSyncPanel{position:fixed;right:18px;bottom:82px;width:min(390px,calc(100vw - 28px));z-index:99999;background:#fff;border:1px solid #dbe3ef;border-radius:16px;padding:16px;box-shadow:0 18px 55px #0f172a30;font:14px/1.45 Segoe UI,Arial;color:#0f172a}#ccSyncPanel[hidden]{display:none}#ccSyncPanel h3{margin:0 0 10px;font-size:17px}#ccSyncPanel label{display:block;font-weight:600;margin:10px 0 5px}#ccSyncPanel input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}#ccSyncPanel .ccrow{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}#ccSyncPanel button{border:0;border-radius:8px;padding:9px 12px;background:#1d4ed8;color:white;font-weight:700;cursor:pointer}#ccSyncPanel button.secondary{background:#e2e8f0;color:#0f172a}#ccSyncStatus{margin-top:10px;padding:9px;border-radius:8px;background:#f1f5f9;overflow-wrap:anywhere}#ccSyncHint{color:#64748b;font-size:12px;margin-top:8px}';
 document.head.appendChild(style);
 function say(msg,bad=false){if(statusEl){statusEl.textContent=msg;statusEl.style.background=bad?'#fef2f2':'#f1f5f9';statusEl.style.color=bad?'#991b1b':'#0f172a';}}
 function makeUI(){
 const fab=document.createElement('button');fab.id='ccSyncFab';fab.type='button';fab.textContent='☁ Đồng bộ';
 panel=document.createElement('section');panel.id='ccSyncPanel';panel.hidden=true;
 panel.innerHTML='<h3>☁ Chấm Công V13 · Cloud Sync</h3><label for="ccSyncEndpoint">Worker URL</label><input id="ccSyncEndpoint" type="url" placeholder="https://ten-worker.ten-tai-khoan.workers.dev"><label for="ccSyncCode">Mã đồng bộ (8–24 ký tự)</label><input id="ccSyncCode" type="password" autocomplete="off" placeholder="Ví dụ: CC-2026-ABCD"><div class="ccrow"><button id="ccSyncSave" type="button">Lưu cấu hình</button><button id="ccSyncNow" type="button">Đồng bộ ngay</button><button id="ccSyncClose" class="secondary" type="button">Đóng</button></div><div id="ccSyncStatus" role="status">Chưa kết nối. Dữ liệu hiện tại vẫn được lưu trên thiết bị.</div><div id="ccSyncHint">Dùng cùng Worker URL và cùng mã trên mọi thiết bị. Không xóa dữ liệu cũ. Lần đầu, dữ liệu trên thiết bị sẽ được gộp với máy chủ.</div>';
-document.body.append(fab,panel);statusEl=panel.querySelector('#ccSyncStatus');syncNowBtn=panel.querySelector('#ccSyncNow');
+const toolbar=document.querySelector('.topbar-actions');if(toolbar){toolbar.appendChild(fab);fab.className='btn btn-primary';}else{document.body.appendChild(fab);}document.body.appendChild(panel);statusEl=panel.querySelector('#ccSyncStatus');syncNowBtn=panel.querySelector('#ccSyncNow');
 panel.querySelector('#ccSyncEndpoint').value=cfg.endpoint;panel.querySelector('#ccSyncCode').value=cfg.code;
 fab.onclick=()=>panel.hidden=!panel.hidden;panel.querySelector('#ccSyncClose').onclick=()=>panel.hidden=true;
 panel.querySelector('#ccSyncSave').onclick=saveConfig;syncNowBtn.onclick=()=>syncCycle(true);
@@ -4377,7 +4377,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 <!-- CHAMCONG V14 BROWSER COLLECTOR (safe additive layer; keeps V13/IndexedDB intact) -->
 <style id="ccV14Style">
-#ccV14Fab{position:fixed;right:18px;bottom:92px;z-index:99980;border:0;border-radius:999px;padding:13px 18px;background:#0f766e;color:#fff;font-weight:800;box-shadow:0 8px 28px #0f172a35;cursor:pointer}
+#ccV14Fab{border:1px solid transparent;border-radius:8px;padding:8px 14px;background:#0f766e;color:#fff;font-weight:700;cursor:pointer;font:600 13px 'Segoe UI',Arial,sans-serif;display:inline-flex;align-items:center;gap:6px}
 #ccV14Panel{position:fixed;inset:0;z-index:99990;background:#0f172a80;display:none;align-items:center;justify-content:center;padding:14px}
 #ccV14Panel.open{display:flex}
 #ccV14Card{width:min(760px,100%);max-height:88vh;overflow:auto;background:#fff;color:#0f172a;border-radius:18px;padding:20px;box-shadow:0 20px 70px #0004;font:14px/1.5 system-ui,sans-serif}
@@ -4391,9 +4391,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #ccV14Import{margin-top:14px;width:100%;border:0;border-radius:10px;padding:12px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer}
 #ccV14Close{float:right;border:0;background:#e2e8f0;border-radius:8px;padding:7px 10px;cursor:pointer}
 #ccV14Log{margin-top:12px;padding:10px;border-radius:10px;background:#f1f5f9;color:#334155;white-space:pre-wrap}
-@media(max-width:560px){.cc14grid{grid-template-columns:1fr}#ccV14Fab{right:12px;bottom:80px}}
+@media(max-width:560px){.cc14grid{grid-template-columns:1fr}.topbar-actions #ccV14Fab,.topbar-actions #ccSyncFab{flex:1 1 auto;justify-content:center}}
 </style>
-<button id="ccV14Fab" type="button">📥 Thu thập dữ liệu V14</button>
+<button id="ccV14Fab" class="btn" type="button">📥 Thu thập dữ liệu</button>
 <div id="ccV14Panel" role="dialog" aria-modal="true" aria-label="Trung tâm thu thập dữ liệu V14">
  <div id="ccV14Card">
   <button id="ccV14Close" type="button">Đóng ✕</button>
@@ -4419,7 +4419,7 @@ let log={};
 try{log=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(_){log={};}
 function render(){document.querySelectorAll('#ccV14Card .cc14source').forEach(card=>{const k=card.dataset.source,v=log[k],node=card.querySelector('.cc14status');if(v)node.textContent='Nhập gần nhất: '+new Date(v.at).toLocaleString('vi-VN')+' · '+v.file;});}
 function say(t){const n=$('ccV14Log');if(n)n.textContent=t;}
-$('ccV14Fab')?.addEventListener('click',()=>{$('ccV14Panel').classList.add('open');render();});
+const toolbar=document.querySelector('.topbar-actions');const collectButton=$('ccV14Fab');if(toolbar&&collectButton){collectButton.classList.add('btn');collectButton.style.background='#0f766e';collectButton.style.color='#fff';toolbar.appendChild(collectButton);}\ncollectButton?.addEventListener('click',()=>{$('ccV14Panel').classList.add('open');render();});
 $('ccV14Close')?.addEventListener('click',()=>$('ccV14Panel').classList.remove('open'));
 $('ccV14Panel')?.addEventListener('click',e=>{if(e.target===$('ccV14Panel'))$('ccV14Panel').classList.remove('open');});
 $('ccV14Import')?.addEventListener('click',()=>{const input=$('fileInput');if(!input){say('Không tìm thấy bộ nhập file hiện có của V13. Vui lòng tải lại trang và thử lại.');return;}input.click();});
