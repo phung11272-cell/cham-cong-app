@@ -4455,5 +4455,63 @@ render();
 </script>
 <!-- END CHAMCONG V14 BROWSER COLLECTOR -->
 
+
+<!-- CHAMCONG V14.2 VERSION CHECKER -->
+<style id="ccV142Style">
+#ccV142Btn{border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;border-radius:9px;padding:8px 12px;font:700 13px Segoe UI,Arial;cursor:pointer}
+#ccV142Panel{position:fixed;right:16px;top:76px;z-index:100001;width:min(360px,calc(100vw - 32px));background:#fff;color:#0f172a;border:1px solid #dbe3ef;border-radius:14px;padding:15px;box-shadow:0 16px 45px #0f172a30;font:14px/1.5 Segoe UI,Arial}
+#ccV142Panel[hidden]{display:none}#ccV142Panel h3{margin:0 0 8px;font-size:17px}
+#ccV142Panel button{border:0;border-radius:8px;padding:8px 11px;background:#1d4ed8;color:white;font-weight:700;cursor:pointer}
+#ccV142Panel .muted{color:#64748b;font-size:12px}#ccV142Panel .notes{white-space:pre-line;margin:10px 0}
+#ccV142Badge{display:inline-block;padding:3px 8px;border-radius:99px;background:#dcfce7;color:#166534;font-size:12px;font-weight:700}
+#ccV142Badge.update{background:#fef3c7;color:#92400e}
+</style>
+<button id="ccV142Btn" type="button" title="Kiểm tra phiên bản">V14.2 · Kiểm tra cập nhật</button>
+<section id="ccV142Panel" hidden role="dialog" aria-label="Thông tin phiên bản">
+<h3>🔄 Cập nhật Chấm Công</h3>
+<div id="ccV142State">Đang kiểm tra phiên bản…</div>
+<div class="muted" id="ccV142Date"></div>
+<div class="notes" id="ccV142Notes"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="ccV142Check" type="button">Kiểm tra lại</button><button id="ccV142Reload" type="button" hidden>Tải lại bản mới</button><button id="ccV142Close" type="button" style="background:#e2e8f0;color:#0f172a">Đóng</button></div>
+<div class="muted" style="margin-top:9px">Kiểm tra tự động khi mở app và định kỳ mỗi 60 giây. Dữ liệu chấm công lưu trên thiết bị không bị xóa khi cập nhật.</div>
+</section>
+<script id="ccV142VersionChecker">
+(()=>{'use strict';
+const CURRENT='14.2',MANIFEST='./version.json',KEY='CHAMCONG_LAST_NOTIFIED_VERSION';
+const $=id=>document.getElementById(id);
+let latest=CURRENT,manifest=null,checking=false;
+const toolbar=document.querySelector('.topbar-actions'),btn=$('ccV142Btn'),panel=$('ccV142Panel');
+if(toolbar&&btn)toolbar.appendChild(btn);
+function cmp(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d;}return 0;}
+function render(){
+const newer=cmp(latest,CURRENT)>0;
+$('ccV142State').innerHTML='Đang chạy: <b>V'+CURRENT+'</b> · Mới nhất: <b>V'+latest+'</b> <span id="ccV142Badge" class="'+(newer?'update':'')+'">'+(newer?'Có bản mới':'Đã cập nhật')+'</span>';
+$('ccV142Date').textContent=manifest&&manifest.releaseDate?'Ngày phát hành: '+manifest.releaseDate:'';
+$('ccV142Notes').textContent=manifest&&Array.isArray(manifest.notes)?manifest.notes.map(x=>'• '+x).join('\n'):'';
+$('ccV142Reload').hidden=!newer;
+btn.textContent=newer?'⬆ Có V'+latest+' mới':'V'+CURRENT+' · Đã cập nhật';
+btn.style.background=newer?'#fef3c7':'#eff6ff';btn.style.color=newer?'#92400e':'#1d4ed8';
+}
+async function check(){
+if(checking)return;checking=true;
+try{
+const res=await fetch(MANIFEST+'?t='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache'}});
+if(!res.ok)throw new Error('Không tải được version.json (HTTP '+res.status+')');
+const data=await res.json();if(!data.latestVersion)throw new Error('File version.json thiếu latestVersion');
+manifest=data;latest=String(data.latestVersion);render();
+const old=localStorage.getItem(KEY)||'';if(cmp(latest,CURRENT)>0&&old!==latest){localStorage.setItem(KEY,latest);panel.hidden=false;}
+}catch(e){$('ccV142State').textContent='Chưa kiểm tra được phiên bản: '+e.message;$('ccV142Date').textContent='Bạn vẫn có thể tiếp tục dùng dữ liệu hiện tại.';}
+finally{checking=false;}
+}
+btn.addEventListener('click',()=>{panel.hidden=!panel.hidden;if(!panel.hidden)check();});
+$('ccV142Check').addEventListener('click',check);
+$('ccV142Close').addEventListener('click',()=>panel.hidden=true);
+$('ccV142Reload').addEventListener('click',()=>location.reload());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
+setTimeout(check,900);setInterval(check,60000);
+})();
+</script>
+<!-- END CHAMCONG V14.2 VERSION CHECKER -->
+
 </body>
 </html>
