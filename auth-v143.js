@@ -30,7 +30,17 @@ async function finishLogin(){
  const pull=window.CHAMCONG_SYNC_AFTER_LOGIN;
  if(typeof pull==='function'){
   const result=await pull();
-  if(result&&result.ok&&result.updatedLocal){say('Đã nhận dữ liệu mới nhất. Đang tải lại ứng dụng…');location.reload();return;}
+  if(result&&result.ok&&result.updatedLocal){
+   const reloadKey='CHAMCONG_AUTH_RELOAD_AFTER_PULL_V143';
+   if(sessionStorage.getItem(reloadKey)!=='1'){
+    sessionStorage.setItem(reloadKey,'1');
+    say('Đã nhận dữ liệu mới nhất. Đang tải lại ứng dụng một lần để nạp dữ liệu…');
+    location.reload();return;
+   }
+   sessionStorage.removeItem(reloadKey);
+  }else{
+   sessionStorage.removeItem('CHAMCONG_AUTH_RELOAD_AFTER_PULL_V143');
+  }
   if(result&&!result.ok&&result.error){document.documentElement.classList.remove('cc-authenticated');show(true);say('Đăng nhập thành công nhưng cần xử lý đồng bộ trước khi vào ứng dụng: '+result.error,true);return;}
   else if(result&&!result.ok)say('Đã đăng nhập. Chưa tải được dữ liệu cloud; hãy kiểm tra cấu hình đồng bộ.',true);
  }
