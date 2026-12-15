@@ -3,7 +3,7 @@
 const WORKER='https://cham-cong-cloud-sync.phung11272.workers.dev';
 const TOKEN_KEY='CHAMCONG_AUTH_TOKEN_V143', USER_KEY='CHAMCONG_AUTH_USER_V143';
 const originalFetch=window.fetch.bind(window);
-let authRequired=false, user=null, panel, statusNode, busy=false;
+let authRequired=true, user=null, panel, statusNode, busy=false;
 const token=()=>sessionStorage.getItem(TOKEN_KEY)||'';
 const save=(t,u)=>{sessionStorage.setItem(TOKEN_KEY,t);sessionStorage.setItem(USER_KEY,JSON.stringify(u));user=u;renderUser();};
 const clear=()=>{sessionStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem(USER_KEY);user=null;renderUser();};
@@ -24,13 +24,25 @@ fab.onclick=()=>show(false);el('ccAuthClose').onclick=hide;
 el('ccAuthLogin').onclick=login;el('ccAuthChange').onclick=changePassword;el('ccAuthLogout').onclick=logout;
 }
 async function raw(path,method='GET',body=null,bearer=true){const headers={};if(body!==null)headers['Content-Type']='application/json';if(bearer&&token())headers.Authorization='Bearer '+token();const r=await originalFetch(WORKER+path,{method,headers,body:body===null?undefined:JSON.stringify(body),cache:'no-store'});const d=await r.json().catch(()=>({error:'Phản hồi máy chủ không hợp lệ.'}));if(!r.ok){const e=new Error(d.message||d.error||('HTTP '+r.status));e.status=r.status;throw e;}return d;}
-async function login(){if(busy)return;busy=true;try{say('Đang xác thực…');const d=await raw('/api/auth/login','POST',{username:el('ccAuthUsername').value.trim(),password:el('ccAuthPassword').value,deviceLabel:(navigator.userAgent||'Browser').slice(0,70)},false);save(d.token,d.user);el('ccAuthPassword').value='';if(d.user.forcePasswordChange){show(true);say('Đăng nhập lần đầu: vui lòng đổi mật khẩu tạm thời.');}else{show(false);say('Đăng nhập thành công. Quyền: '+d.user.role.toUpperCase()+'.');if(!authRequired)panel.hidden=true;}}catch(e){say(e.message,true);}finally{busy=false;}}
-async function changePassword(){const a=el('ccAuthNew').value,b=el('ccAuthNew2').value;if(a.length<12)return say('Mật khẩu mới phải có ít nhất 12 ký tự.',true);if(a!==b)return say('Hai mật khẩu mới không khớp.',true);try{await raw('/api/auth/password','POST',{currentPassword:el('ccAuthCurrent').value,newPassword:a});user.forcePasswordChange=false;sessionStorage.setItem(USER_KEY,JSON.stringify(user));el('ccAuthPasswordBox').hidden=true;el('ccAuthAccountBox').hidden=false;say('Đổi mật khẩu thành công.');}catch(e){say(e.message,true);}}
-async function logout(){try{if(token())await raw('/api/auth/logout','POST',{});}catch(_){}clear();show(authRequired);say(authRequired?'Đã đăng xuất. Cần đăng nhập để tiếp tục.':'Đã đăng xuất.');}
+async function login(){if(busy)return;busy=true;try{say('Đang xác thực…');const d=await raw('/api/auth/login','POST',{username:el('ccAuthUsername').value.trim(),password:el('ccAuthPassword').value,deviceLabel:(navigator.userAgent||'Browser').slice(0,70)},false);save(d.token,d.user);el('ccAuthPassword').value='';if(d.user.forcePasswordChange){document.documentElement.classList.remove('cc-authenticated');show(true);say('Đăng nhập lần đầu: vui lòng đổi mật khẩu tạm thời.');}else{document.documentElement.classList.add('cc-authenticated');say('Đăng nhập thành công. Đang tải dữ liệu mới nhất…');await finishLogin();}}catch(e){say(e.message,true);}finally{busy=false;}}
+async function finishLogin(){
+ if(user&&user.forcePasswordChange){show(true);return;}
+ const pull=window.CHAMCONG_SYNC_AFTER_LOGIN;
+ if(typeof pull==='function'){
+  const result=await pull();
+  if(result&&result.ok&&result.updatedLocal){say('Đã nhận dữ liệu mới nhất. Đang tải lại ứng dụng…');location.reload();return;}
+  if(result&&!result.ok&&result.error){document.documentElement.classList.remove('cc-authenticated');show(true);say('Đăng nhập thành công nhưng cần xử lý đồng bộ trước khi vào ứng dụng: '+result.error,true);return;}
+  else if(result&&!result.ok)say('Đã đăng nhập. Chưa tải được dữ liệu cloud; hãy kiểm tra cấu hình đồng bộ.',true);
+ }
+ panel.hidden=true;
+}
+async function changePassword(){const a=el('ccAuthNew').value,b=el('ccAuthNew2').value;if(a.length<12)return say('Mật khẩu mới phải có ít nhất 12 ký tự.',true);if(a!==b)return say('Hai mật khẩu mới không khớp.',true);try{await raw('/api/auth/password','POST',{currentPassword:el('ccAuthCurrent').value,newPassword:a});user.forcePasswordChange=false;sessionStorage.setItem(USER_KEY,JSON.stringify(user));el('ccAuthPasswordBox').hidden=true;el('ccAuthAccountBox').hidden=false;document.documentElement.classList.add('cc-authenticated');say('Đổi mật khẩu thành công.');await finishLogin();}catch(e){say(e.message,true);}}
+async function logout(){try{if(token())await raw('/api/auth/logout','POST',{});}catch(_){}clear();document.documentElement.classList.remove('cc-authenticated');show(true);say(authRequired?'Đã đăng xuất. Cần đăng nhập để tiếp tục.':'Đã đăng xuất.');}
 async function initialize(){
 makeUI();
-try{const st=await originalFetch(WORKER+'/api/status?authcheck='+Date.now(),{cache:'no-store'}).then(r=>r.json());authRequired=st.authRequired===true; if(authRequired){if(token()){try{const me=await raw('/api/auth/me');user=me.user;sessionStorage.setItem(USER_KEY,JSON.stringify(user));renderUser();}catch(_){clear();}}if(!token())show(true);else if(user&&user.forcePasswordChange)show(true);else say('Bảo mật máy chủ đang bật. Tài khoản đã xác thực.');}else say('Máy chủ đang ở chế độ tương thích. Đăng nhập sẽ được sử dụng khi Admin bật AUTH_REQUIRED.');}
-catch(e){say('Không kiểm tra được máy chủ: '+e.message,true);}
+document.documentElement.classList.remove('cc-authenticated');
+try{const st=await originalFetch(WORKER+'/api/status?authcheck='+Date.now(),{cache:'no-store'}).then(r=>r.json());authRequired=true;if(token()){try{const me=await raw('/api/auth/me');user=me.user;sessionStorage.setItem(USER_KEY,JSON.stringify(user));renderUser();if(user.forcePasswordChange)show(true);else{document.documentElement.classList.add('cc-authenticated');await finishLogin();}}catch(_){clear();show(true);}}else show(true);}
+catch(e){authRequired=true;show(true);say('Không kiểm tra được máy chủ đăng nhập: '+e.message,true);}
 }
 const wrappedFetch=async(input,init={})=>{
 let url='';try{url=typeof input==='string'?input:input.url;}catch(_){}
