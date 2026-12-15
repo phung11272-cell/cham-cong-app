@@ -1,11 +1,11 @@
 {
   "app": "ChamCong",
-  "latestVersion": "15.1",
+  "latestVersion": "15.2",
   "releaseDate": "2026-12-16",
   "notes": [
-    "V15.1: Thêm quyền User để nhập 4 file dữ liệu, quản lý danh sách nhân viên và đồng bộ dữ liệu.",
-    "Viewer tiếp tục chỉ xem; User không được quản lý tài khoản đăng nhập, phiên hoặc nhật ký quản trị.",
-    "Admin giữ toàn quyền quản trị tài khoản và hệ thống.",
-    "Giữ nguyên cơ chế phát hiện xung đột; không tự ghi đè dữ liệu máy hoặc máy chủ."
+    "V15.2: Sửa hỗ trợ tạo tài khoản User; cần Worker và migration D1 0003 được triển khai.",
+    "Admin có thể xóa tài khoản; phiên đăng nhập của tài khoản bị xóa sẽ bị thu hồi.",
+    "User được nhập dữ liệu và quản lý danh sách nhân viên; Viewer chỉ xem.",
+    "Giữ nguyên dữ liệu chấm công và dữ liệu đồng bộ hiện có."
   ]
 }
