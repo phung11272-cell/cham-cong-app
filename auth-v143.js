@@ -31,8 +31,8 @@ async function finishLogin(){
  if(typeof pull==='function'){
   const result=await pull();
   if(result&&result.ok&&result.updatedLocal){say('Đã nhận dữ liệu mới nhất. Đang tải lại ứng dụng…');location.reload();return;}
-  if(result&&!result.ok&&result.error)say('Đăng nhập thành công, nhưng đồng bộ chưa hoàn tất: '+result.error,true);
-  else if(result&&!result.ok)say('Đã đăng nhập. Chưa tải được dữ liệu cloud; kiểm tra cấu hình đồng bộ.',true);
+  if(result&&!result.ok&&result.error){document.documentElement.classList.remove('cc-authenticated');show(true);say('Đăng nhập thành công nhưng cần xử lý đồng bộ trước khi vào ứng dụng: '+result.error,true);return;}
+  else if(result&&!result.ok)say('Đã đăng nhập. Chưa tải được dữ liệu cloud; hãy kiểm tra cấu hình đồng bộ.',true);
  }
  panel.hidden=true;
 }
