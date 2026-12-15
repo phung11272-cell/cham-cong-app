@@ -1,11 +1,11 @@
 {
   "app": "ChamCong",
-  "latestVersion": "15.2",
+  "latestVersion": "15.3",
   "releaseDate": "2026-12-16",
   "notes": [
-    "V15.2: Sửa hỗ trợ tạo tài khoản User; cần Worker và migration D1 0003 được triển khai.",
-    "Admin có thể xóa tài khoản; phiên đăng nhập của tài khoản bị xóa sẽ bị thu hồi.",
-    "User được nhập dữ liệu và quản lý danh sách nhân viên; Viewer chỉ xem.",
-    "Giữ nguyên dữ liệu chấm công và dữ liệu đồng bộ hiện có."
+    "V15.3: Tự cấu hình Worker Cloudflare; không cần nhập Worker URL hoặc mã đồng bộ trên từng thiết bị.",
+    "Một kho dữ liệu Cloud dùng chung cho Admin, User và Viewer; đăng nhập máy mới tự tải dữ liệu Cloud về.",
+    "Đồng bộ nền mỗi 30 giây; Viewer chỉ đọc, Admin/User được ghi theo quyền.",
+    "Giữ cơ chế phát hiện xung đột và không tự ghi đè dữ liệu không rõ phiên bản."
   ]
 }
