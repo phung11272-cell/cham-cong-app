@@ -4363,7 +4363,7 @@ function mergePayload(local,cloud,cloudAt){
 }
 async function gzipJson(obj){if(!('CompressionStream'in window))throw new Error('Trình duyệt chưa hỗ trợ nén dữ liệu. Hãy cập nhật Chrome/Safari.');const stream=new Blob([new TextEncoder().encode(JSON.stringify(obj))]).stream().pipeThrough(new CompressionStream('gzip'));return new Uint8Array(await new Response(stream).arrayBuffer());}
 async function api(path,method='GET',body=null){
- const headers={};let payload;
+ const headers={Authorization:'Bearer '+(sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143')||'')};let payload;
  if(body!==null){payload=await gzipJson(body);headers['Content-Type']='application/json';headers['Content-Encoding']='gzip';}
  const res=await fetch(WORKER+path,{method,headers,body:payload,cache:'no-store'});
  const data=await res.json().catch(()=>({error:'Máy chủ trả về phản hồi không hợp lệ.'}));
