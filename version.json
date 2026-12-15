@@ -3,11 +3,9 @@
   "latestVersion": "15.1",
   "releaseDate": "2026-12-16",
   "notes": [
-    "Khôi phục Trung tâm thu thập dữ liệu với các liên kết nguồn Power BI và HCMHR.",
-    "Khôi phục thao tác chọn file để đưa dữ liệu nguồn vào bộ nhập hiện có; không xóa dữ liệu cũ.",
-    "Viewer tiếp tục chỉ xem và không được nhập hoặc thay đổi dữ liệu.",
-    "Viewer và Admin có thể đổi mật khẩu của chính tài khoản và đăng xuất.",
-    "Quản lý người dùng, phiên của người khác và nhật ký quản trị chỉ dành cho Admin.",
-    "Sửa vòng lặp tải lại sau khi Viewer/Admin nhận dữ liệu cloud; chỉ tải lại tối đa một lần mỗi phiên."
+    "V15.1: Thêm quyền User để nhập 4 file dữ liệu, quản lý danh sách nhân viên và đồng bộ dữ liệu.",
+    "Viewer tiếp tục chỉ xem; User không được quản lý tài khoản đăng nhập, phiên hoặc nhật ký quản trị.",
+    "Admin giữ toàn quyền quản trị tài khoản và hệ thống.",
+    "Giữ nguyên cơ chế phát hiện xung đột; không tự ghi đè dữ liệu máy hoặc máy chủ."
   ]
 }
