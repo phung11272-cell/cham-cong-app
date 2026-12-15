@@ -7,6 +7,7 @@
     "Khôi phục thao tác chọn file để đưa dữ liệu nguồn vào bộ nhập hiện có; không xóa dữ liệu cũ.",
     "Viewer tiếp tục chỉ xem và không được nhập hoặc thay đổi dữ liệu.",
     "Viewer và Admin có thể đổi mật khẩu của chính tài khoản và đăng xuất.",
-    "Quản lý người dùng, phiên của người khác và nhật ký quản trị chỉ dành cho Admin."
+    "Quản lý người dùng, phiên của người khác và nhật ký quản trị chỉ dành cho Admin.",
+    "Sửa vòng lặp tải lại sau khi Viewer/Admin nhận dữ liệu cloud; chỉ tải lại tối đa một lần mỗi phiên."
   ]
 }
