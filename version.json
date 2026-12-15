@@ -1,11 +1,12 @@
 {
   "app": "ChamCong",
-  "latestVersion": "14.9",
+  "latestVersion": "15.0",
   "releaseDate": "2026-12-16",
   "notes": [
-    "Rút gọn giao diện: bỏ nhập file Excel/CSV và hai chức năng xuất HTML.",
-    "Gỡ Trung tâm thu thập dữ liệu khỏi ứng dụng; Viewer không còn thấy hoặc mở được mục này.",
-    "Đồng bộ nhãn và bộ kiểm tra phiên bản lên V14.9.",
-    "Giữ nguyên dữ liệu hiện có trên thiết bị và máy chủ."
+    "Khôi phục Trung tâm thu thập dữ liệu với các liên kết nguồn Power BI và HCMHR.",
+    "Khôi phục thao tác chọn file để đưa dữ liệu nguồn vào bộ nhập hiện có; không xóa dữ liệu cũ.",
+    "Viewer tiếp tục chỉ xem và không được nhập hoặc thay đổi dữ liệu.",
+    "Viewer và Admin có thể đổi mật khẩu của chính tài khoản và đăng xuất.",
+    "Quản lý người dùng, phiên của người khác và nhật ký quản trị chỉ dành cho Admin."
   ]
 }
