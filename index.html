@@ -2480,7 +2480,8 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
   }
 
   async function savePersistentData(showMessage = false) {
-    if (window.CHAMCONG_VIEWER_MODE) return false;
+    const authUser = JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143') || 'null');
+    if (!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143') || String(authUser?.role || '').toLowerCase() === 'viewer' || window.CHAMCONG_VIEWER_MODE) return false;
     try {
       setSaveStatus('Đang lưu...', 'saving');
       const db = await openDatabase();
@@ -2511,7 +2512,8 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
   }
 
   function scheduleAutoSave() {
-    if (window.CHAMCONG_VIEWER_MODE) return;
+    const authUser = JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143') || 'null');
+    if (!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143') || String(authUser?.role || '').toLowerCase() === 'viewer' || window.CHAMCONG_VIEWER_MODE) return;
     setSaveStatus('Có thay đổi, đang chờ lưu...', 'saving');
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => savePersistentData(false), 450);
@@ -4378,7 +4380,7 @@ const account=JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'nul
 if((!local||!local.raw)&&cloud.exists){await writeLocal(cloud.state);remoteRevision=cloud.revision;localFingerprint='';lastSyncResult={ok:true,updatedLocal:true};say('Đã tải bản dữ liệu mới nhất từ máy chủ. Đang tải lại ứng dụng…');return lastSyncResult;}
 if(!local||!local.raw)throw new Error('Chưa có dữ liệu cục bộ hoặc dữ liệu máy chủ. Admin cần khởi tạo dữ liệu trước.');
 const before=JSON.stringify(local);
-if(cloud.exists){const conflicts=findAmbiguousConflicts(local,cloud.state);if(conflicts.length){say('ĐÃ TẠM DỪNG ĐỒNG BỘ ĐỂ BẢO VỆ DỮ LIỆU: phát hiện '+conflicts.length+' bản ghi trùng khóa nhưng khác nội dung và chưa có thời gian cập nhật đáng tin cậy. Dữ liệu trên máy này và máy chủ vẫn được giữ nguyên. Cần xử lý xung đột trước khi tiếp tục.',true);return;}}
+if(cloud.exists){const conflicts=findAmbiguousConflicts(local,cloud.state);if(conflicts.length){lastSyncResult={ok:false,updatedLocal:false,error:'Phát hiện '+conflicts.length+' xung đột dữ liệu. Đã giữ nguyên dữ liệu trên máy và máy chủ; cần xử lý trước khi đồng bộ.'};say('ĐÃ TẠM DỪNG ĐỒNG BỘ ĐỂ BẢO VỆ DỮ LIỆU: phát hiện '+conflicts.length+' bản ghi trùng khóa nhưng khác nội dung và chưa có thời gian cập nhật đáng tin cậy. Dữ liệu trên máy này và máy chủ vẫn được giữ nguyên. Cần xử lý xung đột trước khi tiếp tục.',true);return lastSyncResult;}}
 if(cloud.exists&&(cloud.revision!==remoteRevision||manual)){
 const merged=mergePayload(local,cloud.state,cloud.updatedAt);
 if(JSON.stringify(merged)!==before){await writeLocal(merged);local=merged;localFingerprint='';lastSyncResult.updatedLocal=true;say('Đã tải/gộp dữ liệu mới nhất từ máy chủ.');}
@@ -4388,7 +4390,7 @@ let current=JSON.stringify(local),fp=current.length+':'+current.slice(0,120)+':'
 if(isViewer){localFingerprint=fp;lastSyncResult.ok=true;remoteRevision=cloud.revision||0;say('Đã tải dữ liệu mới nhất · quyền Viewer chỉ xem.');return lastSyncResult;}
 if(fp!==localFingerprint||!cloud.exists){
 let rev=cloud.revision||0,ok=false;
-for(let n=0;n<3&&!ok;n++){try{const result=await api('/api/sync','PUT',{state:local,expectedRevision:rev});remoteRevision=result.revision;ok=true;}catch(e){if(e.status!==409||n===2)throw e;const latest=await api('/api/sync');const conflicts=findAmbiguousConflicts(local,latest.state);if(conflicts.length){say('ĐÃ TẠM DỪNG ĐỒNG BỘ: phát hiện '+conflicts.length+' xung đột dữ liệu sau khi máy chủ thay đổi. Không ghi đè dữ liệu trên máy hoặc máy chủ.',true);return;}const merged=mergePayload(local,latest.state,latest.updatedAt);await writeLocal(merged);local=merged;rev=latest.revision;}}
+for(let n=0;n<3&&!ok;n++){try{const result=await api('/api/sync','PUT',{state:local,expectedRevision:rev});remoteRevision=result.revision;ok=true;}catch(e){if(e.status!==409||n===2)throw e;const latest=await api('/api/sync');const conflicts=findAmbiguousConflicts(local,latest.state);if(conflicts.length){lastSyncResult={ok:false,updatedLocal:false,error:'Phát hiện '+conflicts.length+' xung đột sau khi máy chủ thay đổi. Không ghi đè dữ liệu.'};say('ĐÃ TẠM DỪNG ĐỒNG BỘ: phát hiện '+conflicts.length+' xung đột dữ liệu sau khi máy chủ thay đổi. Không ghi đè dữ liệu trên máy hoặc máy chủ.',true);return lastSyncResult;}const merged=mergePayload(local,latest.state,latest.updatedAt);await writeLocal(merged);local=merged;rev=latest.revision;}}
 current=JSON.stringify(local);localFingerprint=current.length+':'+current.slice(0,120)+':'+current.slice(-120);
 say('Đã đồng bộ thành công · phiên bản máy chủ '+remoteRevision+' · '+new Date().toLocaleTimeString('vi-VN'));
 }else if(manual)say('Đã kết nối. Dữ liệu trên thiết bị và máy chủ đang giống nhau.');
