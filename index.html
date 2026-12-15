@@ -813,17 +813,12 @@ body {
 <button class="btn btn-secondary" id="btnUserList">
           🔒 Quản lý danh sách User
         </button>
-<button class="btn btn-primary" id="btnToggleUpload">
-          + Nhập file Excel / CSV
-        </button>
 <button class="btn btn-success" id="btnSaveData">💾 Lưu dữ liệu</button>
 <button class="btn btn-outline" id="btnBackupData">⬇ Sao lưu</button>
 <button class="btn btn-outline" id="btnRestoreData">⬆ Khôi phục</button>
 <input accept=".json,application/json" hidden="" id="backupInput" type="file"/>
 <span class="save-status" id="saveStatus" role="status">● Chưa tải dữ liệu</span>
 <button class="btn btn-outline" id="btnExportCsv">↓ Xuất báo cáo CSV</button>
-<button class="btn btn-outline" id="btnExportViewerHtml">🌐 Xuất HTML chỉ xem</button>
-<button class="btn btn-primary" id="btnExportFullHtml">🧩 Xuất HTML full chức năng</button>
 </div>
 </header>
 <!-- Hướng dẫn lấy 4 nguồn dữ liệu -->
@@ -4395,99 +4390,42 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
-<!-- CHAMCONG V14 BROWSER COLLECTOR (safe additive layer; keeps V13/IndexedDB intact) -->
-<style id="ccV14Style">
-#ccV14Fab{border:1px solid transparent;border-radius:8px;padding:8px 14px;background:#0f766e;color:#fff;font-weight:700;cursor:pointer;font:600 13px Segoe UI,Arial,sans-serif;display:inline-flex;align-items:center;gap:6px}
-#ccV14Panel{position:fixed;inset:0;z-index:99990;background:#0f172a80;display:none;align-items:center;justify-content:center;padding:14px}
-#ccV14Panel.open{display:flex}
-#ccV14Card{width:min(760px,100%);max-height:88vh;overflow:auto;background:#fff;color:#0f172a;border-radius:18px;padding:20px;box-shadow:0 20px 70px #0004;font:14px/1.5 system-ui,sans-serif}
-#ccV14Card h2{margin:0 0 6px;font-size:21px}#ccV14Card p{margin:6px 0 14px;color:#475569}
-.cc14grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.cc14source{border:1px solid #dbe3ed;border-radius:12px;padding:13px;background:#f8fafc}
-.cc14source strong{display:block;font-size:14px;margin-bottom:5px}
-.cc14source small{display:block;color:#64748b;min-height:34px}
-.cc14source a{display:inline-block;margin-top:8px;background:#e0f2fe;color:#075985;text-decoration:none;padding:7px 10px;border-radius:8px;font-weight:700}
-.cc14status{margin-top:8px;font-size:12px;color:#64748b}
-#ccV14Import{margin-top:14px;width:100%;border:0;border-radius:10px;padding:12px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer}
-#ccV14Close{float:right;border:0;background:#e2e8f0;border-radius:8px;padding:7px 10px;cursor:pointer}
-#ccV14Log{margin-top:12px;padding:10px;border-radius:10px;background:#f1f5f9;color:#334155;white-space:pre-wrap}
-@media(max-width:560px){.cc14grid{grid-template-columns:1fr}.topbar-actions #ccV14Fab,.topbar-actions #ccSyncFab{flex:1 1 auto;justify-content:center}}
-</style>
-<button id="ccV14Fab" class="btn" type="button">📥 Thu thập dữ liệu</button>
-<div id="ccV14Panel" role="dialog" aria-modal="true" aria-label="Trung tâm thu thập dữ liệu V14">
- <div id="ccV14Card">
-  <button id="ccV14Close" type="button">Đóng ✕</button>
-  <h2>📥 Trung tâm thu thập dữ liệu · V14</h2>
-  <p>Mở từng nguồn Jabil, xuất file theo quyền được cấp, sau đó chọn file để ứng dụng nhập bằng bộ đọc dữ liệu sẵn có của V13. Dữ liệu cũ không bị xóa.</p>
-  <div class="cc14grid">
-   <div class="cc14source" data-source="turnstile"><strong>1. Power BI · 08_FILO_RAWDATA</strong><small>Xuất dữ liệu chi tiết (Underlying data) từ báo cáo.</small><a target="_blank" rel="noopener noreferrer" href="https://app.powerbi.com/groups/me/reports/6e8552c5-1b9b-401b-ae56-9a4eb05dd595/ReportSection1cc27c6446b865b384f6?experience=power-bi">Mở Power BI ↗</a><div class="cc14status">Chưa ghi nhận lần nhập</div></div>
-   <div class="cc14source" data-source="timeAttend"><strong>2. HCMHR · TimeAttend</strong><small>Xuất file chấm công Excel/CSV.</small><a target="_blank" rel="noopener noreferrer" href="https://hcmhr.jblapps.com/eDB/TA/TimeAttend.aspx">Mở TimeAttend ↗</a><div class="cc14status">Chưa ghi nhận lần nhập</div></div>
-   <div class="cc14source" data-source="leaveTickets"><strong>3. HCMHR · Leave Ticket List</strong><small>Xuất danh sách phiếu nghỉ phép.</small><a target="_blank" rel="noopener noreferrer" href="https://hcmhr.jblapps.com/eDB/LV/LVTicketList.aspx">Mở Leave ↗</a><div class="cc14status">Chưa ghi nhận lần nhập</div></div>
-   <div class="cc14source" data-source="taaTickets"><strong>4. HCMHR · Time Adjustment</strong><small>Xuất danh sách phiếu điều chỉnh giờ công.</small><a target="_blank" rel="noopener noreferrer" href="https://hcmhr.jblapps.com/eDB/TA/TATicketList.aspx">Mở Time Adjustment ↗</a><div class="cc14status">Chưa ghi nhận lần nhập</div></div>
-  </div>
-  <button id="ccV14Import" type="button">Chọn file đã xuất để nhập vào Chấm Công</button>
-  <div id="ccV14Log" role="status">Sẵn sàng. Sau khi xuất file từ các trang nguồn, chọn tối đa 5 file cùng lúc.</div>
-  <p><b>Giới hạn hiện tại:</b> Trình duyệt không được phép tự đọc tab khác hoặc tự tải dữ liệu từ website Jabil qua phiên đăng nhập. Vì vậy bản thử nghiệm này hỗ trợ mở nguồn và nhập file bằng thao tác người dùng. Tự động hoàn toàn cần API hoặc cơ chế tích hợp được Jabil phê duyệt.</p>
- </div>
-</div>
-<script id="ccV14Collector">
-(()=>{'use strict';
-const KEY='CHAMCONG_V14_COLLECTOR_LOG';
-const sources={turnstile:'Power BI / 08_FILO_RAWDATA',timeAttend:'HCMHR / TimeAttend',leaveTickets:'HCMHR / LVTicketList',taaTickets:'HCMHR / TATicketList'};
-const $=id=>document.getElementById(id);
-let log={};
-try{log=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(_){log={};}
-function render(){document.querySelectorAll('#ccV14Card .cc14source').forEach(card=>{const k=card.dataset.source,v=log[k],node=card.querySelector('.cc14status');if(v)node.textContent='Nhập gần nhất: '+new Date(v.at).toLocaleString('vi-VN')+' · '+v.file;});}
-function say(t){const n=$('ccV14Log');if(n)n.textContent=t;}
-const toolbar=document.querySelector('.topbar-actions');const collectButton=$('ccV14Fab');if(toolbar&&collectButton){collectButton.classList.add('btn');collectButton.style.background='#0f766e';collectButton.style.color='#fff';toolbar.appendChild(collectButton);}
-collectButton?.addEventListener('click',()=>{$('ccV14Panel').classList.add('open');render();});
-$('ccV14Close')?.addEventListener('click',()=>$('ccV14Panel').classList.remove('open'));
-$('ccV14Panel')?.addEventListener('click',e=>{if(e.target===$('ccV14Panel'))$('ccV14Panel').classList.remove('open');});
-$('ccV14Import')?.addEventListener('click',()=>{const input=$('fileInput');if(!input){say('Không tìm thấy bộ nhập file hiện có của V13. Vui lòng tải lại trang và thử lại.');return;}input.click();});
-const input=$('fileInput');
-if(input){input.addEventListener('change',()=>{const files=Array.from(input.files||[]);if(!files.length)return;const now=new Date().toISOString();let mapped=[];for(const f of files){const n=f.name.toLowerCase();let k='';if(n.includes('timeattend'))k='timeAttend';else if(n.includes('lv ticket')||n.includes('lv_ticket')||n.includes('lvticket')||n.includes('leave'))k='leaveTickets';else if(n.includes('ta ticket')||n.includes('ta_ticket')||n.includes('taaticket')||n.includes('adjustment'))k='taaTickets';else if(n.includes('turnstile')||n.includes('smoking')||n.includes('raw data')||n.endsWith('.csv'))k='turnstile';if(k){log[k]={at:now,file:f.name};mapped.push(sources[k]+' ← '+f.name);}}
-localStorage.setItem(KEY,JSON.stringify(log));render();say(files.length+' file đã chuyển vào bộ nhập dữ liệu V13.\n'+(mapped.join('\n')||'Chưa phân loại được theo tên file; bộ đọc V13 sẽ thử nhận diện theo tiêu đề cột.')+'\nKiểm tra thông báo nhập file của ứng dụng để xác nhận số dòng thêm mới/cập nhật.');},true);}
-const status=$('uploadStatus');
-if(status&&window.MutationObserver){new MutationObserver(()=>{const t=(status.textContent||'').trim();if(t){const n=$('ccV14Log');if(n)n.textContent='Trạng thái bộ nhập V13: '+t;}}).observe(status,{childList:true,subtree:true,characterData:true});}
-render();
-})();
-</script>
-<!-- END CHAMCONG V14 BROWSER COLLECTOR -->
 
 
-<!-- CHAMCONG V14.2 VERSION CHECKER -->
-<style id="ccV142Style">
-#ccV142Btn{border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;border-radius:9px;padding:8px 12px;font:700 13px Segoe UI,Arial;cursor:pointer}
-#ccV142Panel{position:fixed;right:16px;top:76px;z-index:100001;width:min(360px,calc(100vw - 32px));background:#fff;color:#0f172a;border:1px solid #dbe3ef;border-radius:14px;padding:15px;box-shadow:0 16px 45px #0f172a30;font:14px/1.5 Segoe UI,Arial}
-#ccV142Panel[hidden]{display:none}#ccV142Panel h3{margin:0 0 8px;font-size:17px}
-#ccV142Panel button{border:0;border-radius:8px;padding:8px 11px;background:#1d4ed8;color:white;font-weight:700;cursor:pointer}
-#ccV142Panel .muted{color:#64748b;font-size:12px}#ccV142Panel .notes{white-space:pre-line;margin:10px 0}
-#ccV142Badge{display:inline-block;padding:3px 8px;border-radius:99px;background:#dcfce7;color:#166534;font-size:12px;font-weight:700}
-#ccV142Badge.update{background:#fef3c7;color:#92400e}
+
+<!-- CHAMCONG V14.9 VERSION CHECKER -->
+<style id="ccV149Style">
+#ccV149Btn{border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;border-radius:9px;padding:8px 12px;font:700 13px Segoe UI,Arial;cursor:pointer}
+#ccV149Panel{position:fixed;right:16px;top:76px;z-index:100001;width:min(360px,calc(100vw - 32px));background:#fff;color:#0f172a;border:1px solid #dbe3ef;border-radius:14px;padding:15px;box-shadow:0 16px 45px #0f172a30;font:14px/1.5 Segoe UI,Arial}
+#ccV149Panel[hidden]{display:none}#ccV149Panel h3{margin:0 0 8px;font-size:17px}
+#ccV149Panel button{border:0;border-radius:8px;padding:8px 11px;background:#1d4ed8;color:white;font-weight:700;cursor:pointer}
+#ccV149Panel .muted{color:#64748b;font-size:12px}#ccV149Panel .notes{white-space:pre-line;margin:10px 0}
+#ccV149Badge{display:inline-block;padding:3px 8px;border-radius:99px;background:#dcfce7;color:#166534;font-size:12px;font-weight:700}
+#ccV149Badge.update{background:#fef3c7;color:#92400e}
 </style>
-<button id="ccV142Btn" type="button" title="Kiểm tra phiên bản">V14.2 · Kiểm tra cập nhật</button>
-<section id="ccV142Panel" hidden role="dialog" aria-label="Thông tin phiên bản">
+<button id="ccV149Btn" type="button" title="Kiểm tra phiên bản">V14.9 · Kiểm tra cập nhật</button>
+<section id="ccV149Panel" hidden role="dialog" aria-label="Thông tin phiên bản">
 <h3>🔄 Cập nhật Chấm Công</h3>
-<div id="ccV142State">Đang kiểm tra phiên bản…</div>
-<div class="muted" id="ccV142Date"></div>
-<div class="notes" id="ccV142Notes"></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="ccV142Check" type="button">Kiểm tra lại</button><button id="ccV142Reload" type="button" hidden>Tải lại bản mới</button><button id="ccV142Close" type="button" style="background:#e2e8f0;color:#0f172a">Đóng</button></div>
+<div id="ccV149State">Đang kiểm tra phiên bản…</div>
+<div class="muted" id="ccV149Date"></div>
+<div class="notes" id="ccV149Notes"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="ccV149Check" type="button">Kiểm tra lại</button><button id="ccV149Reload" type="button" hidden>Tải lại bản mới</button><button id="ccV149Close" type="button" style="background:#e2e8f0;color:#0f172a">Đóng</button></div>
 <div class="muted" style="margin-top:9px">Kiểm tra tự động khi mở app và định kỳ mỗi 60 giây. Dữ liệu chấm công lưu trên thiết bị không bị xóa khi cập nhật.</div>
 </section>
-<script id="ccV142VersionChecker">
+<script id="ccV149VersionChecker">
 (()=>{'use strict';
-const CURRENT='14.2',MANIFEST='./version.json',KEY='CHAMCONG_LAST_NOTIFIED_VERSION';
+const CURRENT='14.9',MANIFEST='./version.json',KEY='CHAMCONG_LAST_NOTIFIED_VERSION';
 const $=id=>document.getElementById(id);
 let latest=CURRENT,manifest=null,checking=false;
-const toolbar=document.querySelector('.topbar-actions'),btn=$('ccV142Btn'),panel=$('ccV142Panel');
+const toolbar=document.querySelector('.topbar-actions'),btn=$('ccV149Btn'),panel=$('ccV149Panel');
 if(toolbar&&btn)toolbar.appendChild(btn);
 function cmp(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d;}return 0;}
 function render(){
 const newer=cmp(latest,CURRENT)>0;
-$('ccV142State').innerHTML='Đang chạy: <b>V'+CURRENT+'</b> · Mới nhất: <b>V'+latest+'</b> <span id="ccV142Badge" class="'+(newer?'update':'')+'">'+(newer?'Có bản mới':'Đã cập nhật')+'</span>';
-$('ccV142Date').textContent=manifest&&manifest.releaseDate?'Ngày phát hành: '+manifest.releaseDate:'';
-$('ccV142Notes').textContent=manifest&&Array.isArray(manifest.notes)?manifest.notes.map(x=>'• '+x).join('\n'):'';
-$('ccV142Reload').hidden=!newer;
+$('ccV149State').innerHTML='Đang chạy: <b>V'+CURRENT+'</b> · Mới nhất: <b>V'+latest+'</b> <span id="ccV149Badge" class="'+(newer?'update':'')+'">'+(newer?'Có bản mới':'Đã cập nhật')+'</span>';
+$('ccV149Date').textContent=manifest&&manifest.releaseDate?'Ngày phát hành: '+manifest.releaseDate:'';
+$('ccV149Notes').textContent=manifest&&Array.isArray(manifest.notes)?manifest.notes.map(x=>'• '+x).join('\n'):'';
+$('ccV149Reload').hidden=!newer;
 btn.textContent=newer?'⬆ Có V'+latest+' mới':'V'+CURRENT+' · Đã cập nhật';
 btn.style.background=newer?'#fef3c7':'#eff6ff';btn.style.color=newer?'#92400e':'#1d4ed8';
 }
@@ -4499,18 +4437,18 @@ if(!res.ok)throw new Error('Không tải được version.json (HTTP '+res.statu
 const data=await res.json();if(!data.latestVersion)throw new Error('File version.json thiếu latestVersion');
 manifest=data;latest=String(data.latestVersion);render();
 const old=localStorage.getItem(KEY)||'';if(cmp(latest,CURRENT)>0&&old!==latest){localStorage.setItem(KEY,latest);panel.hidden=false;}
-}catch(e){$('ccV142State').textContent='Chưa kiểm tra được phiên bản: '+e.message;$('ccV142Date').textContent='Bạn vẫn có thể tiếp tục dùng dữ liệu hiện tại.';}
+}catch(e){$('ccV149State').textContent='Chưa kiểm tra được phiên bản: '+e.message;$('ccV149Date').textContent='Bạn vẫn có thể tiếp tục dùng dữ liệu hiện tại.';}
 finally{checking=false;}
 }
 btn.addEventListener('click',()=>{panel.hidden=!panel.hidden;if(!panel.hidden)check();});
-$('ccV142Check').addEventListener('click',check);
-$('ccV142Close').addEventListener('click',()=>panel.hidden=true);
-$('ccV142Reload').addEventListener('click',()=>location.reload());
+$('ccV149Check').addEventListener('click',check);
+$('ccV149Close').addEventListener('click',()=>panel.hidden=true);
+$('ccV149Reload').addEventListener('click',()=>location.reload());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
 setTimeout(check,900);setInterval(check,60000);
 })();
 </script>
-<!-- END CHAMCONG V14.2 VERSION CHECKER -->
+<!-- END CHAMCONG V14.9 VERSION CHECKER -->
 
 <script src="./auth-v143.js"></script>
 <script src="./admin-v144.js"></script>
