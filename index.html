@@ -4570,14 +4570,14 @@ async function v16SyncCycle(manual=false){
    say('V16: đang chuyển dữ liệu Cloud cũ sang kho từng bản ghi…');
    if(legacy.exists&&legacy.state?.raw){
     const cloudItems=v16MakeItems(legacy.state,legacy.updatedAt||legacy.state.savedAt);
-    for(let i=0;i<cloudItems.length;i+=250)await v16Push(cloudItems.slice(i,i+250));
+    await v16Push(cloudItems);
     local=mergePreserveBoth(local,legacy.state,legacy.updatedAt);
    }
    const localItems=v16MakeItems(local,null);
-   for(let i=0;i<localItems.length;i+=250)await v16Push(localItems.slice(i,i+250));
+   await v16Push(localItems);
    // Đưa cả các phiên bản local đã được lưu trong archive vào bảng xung đột.
    const archived=(local.syncConflictArchive||[]).filter(x=>x&&V16_DATASETS.includes(x.type)&&x.key&&x.row).map(x=>({dataset:x.type,key:x.key,record:x.row}));
-   for(let i=0;i<archived.length;i+=250)await v16Push(archived.slice(i,i+250));
+   await v16Push(archived);
    await api('/api/records/bootstrap/complete','POST',{confirm:true});
   }
   let remote=await v16PullAll();
