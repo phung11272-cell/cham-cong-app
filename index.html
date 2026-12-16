@@ -2516,6 +2516,9 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     }
   }
 
+  // Explicit bridge used by the collector's Cloud upload button.
+  window.CHAMCONG_SAVE_BEFORE_CLOUD_SYNC = async () => await savePersistentData(false);
+
   function scheduleAutoSave() {
     const authUser = JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143') || 'null');
     if (!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143') || String(authUser?.role || '').toLowerCase() === 'viewer' || window.CHAMCONG_VIEWER_MODE) return;
@@ -3696,6 +3699,14 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     el.uploadStatus.textContent = `Đã cập nhật: ${loaded.join(' | ')}${removedText}`;
     el.uploadStatus.style.color = 'var(--success)';
     recomputeAndRender();
+    // Persist the imported in-memory state before the V16 Cloud sync reads IndexedDB.
+    const saved = await savePersistentData(false);
+    if (saved) {
+      el.uploadStatus.textContent += ' · Đã lưu dữ liệu mới trên thiết bị. Tiếp theo nhấn Tải dữ liệu vừa cập nhật lên Cloud.';
+    } else {
+      el.uploadStatus.textContent += ' · CẢNH BÁO: Chưa lưu được dữ liệu trên thiết bị. Kiểm tra đăng nhập/quyền và thử lại.';
+      el.uploadStatus.style.color = 'var(--danger)';
+    }
   }
 
   async function exportReadOnlyHtml() {
@@ -4713,7 +4724,7 @@ function render(){document.querySelectorAll('#ccV14Card .cc14source').forEach(ca
 function say(t){const n=$('ccV14Log');if(n)n.textContent=t;}
 const toolbar=document.querySelector('.topbar-actions');const collectButton=$('ccV14Fab');function applyCollectorRole(){let signedUser=null;try{signedUser=JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null')}catch(_){}const role=String(signedUser?.role||'').toLowerCase();if(role==='viewer'){collectButton?.remove();$('ccV14Panel')?.remove();$('ccV14CloudUpload')?.remove();return;}const cloudUpload=$('ccV14CloudUpload');if(cloudUpload)cloudUpload.hidden=!(role==='admin'||role==='user');if((role==='admin'||role==='user')&&collectButton&&!collectButton.isConnected){if(toolbar)toolbar.appendChild(collectButton);collectButton.style.background='#0f766e';collectButton.style.color='#fff';}}if(toolbar&&collectButton){collectButton.classList.add('btn');collectButton.style.background='#0f766e';collectButton.style.color='#fff';toolbar.appendChild(collectButton);}applyCollectorRole();setInterval(applyCollectorRole,500);
 collectButton?.addEventListener('click',()=>{$('ccV14Panel').classList.add('open');render();});
-$('ccV14CloudUpload')?.addEventListener('click',async()=>{const btn=$('ccV14CloudUpload');const role=String((()=>{try{return JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null')?.role||''}catch(_){return ''}})()).toLowerCase();if(!['admin','user'].includes(role)){say('Tài khoản hiện tại không có quyền tải dữ liệu lên Cloud.');return;}if(!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143')){say('Vui lòng đăng nhập trước khi tải dữ liệu lên Cloud.');return;}if(typeof window.CHAMCONG_SYNC_AFTER_LOGIN!=='function'){say('Chức năng đồng bộ Cloud chưa sẵn sàng. Vui lòng tải lại trang.');return;}btn.disabled=true;btn.textContent='⏳ Đang tải dữ liệu lên Cloud…';say('Đang kiểm tra và tải các bản ghi mới/cập nhật lên Cloud. Không đóng trang trong lúc đồng bộ.');try{const result=await window.CHAMCONG_SYNC_AFTER_LOGIN();if(!result?.ok)throw new Error(result?.error||'Đồng bộ chưa hoàn tất. Hãy thử lại sau.');say('✅ Đã tải dữ liệu lên Cloud thành công. Các thiết bị khác sẽ nhận dữ liệu mới trong lần đồng bộ tiếp theo.');btn.textContent='✅ Đã tải dữ liệu lên Cloud';}catch(e){say('❌ Tải lên Cloud thất bại: '+(e.message||e)+'\nDữ liệu trên máy vẫn được giữ nguyên; bạn có thể nhấn nút để thử lại.');btn.textContent='🔄 Thử tải lại lên Cloud';}finally{btn.disabled=false;}});
+$('ccV14CloudUpload')?.addEventListener('click',async()=>{const btn=$('ccV14CloudUpload');const role=String((()=>{try{return JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null')?.role||''}catch(_){return ''}})()).toLowerCase();if(!['admin','user'].includes(role)){say('Tài khoản hiện tại không có quyền tải dữ liệu lên Cloud.');return;}if(!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143')){say('Vui lòng đăng nhập trước khi tải dữ liệu lên Cloud.');return;}if(typeof window.CHAMCONG_SYNC_AFTER_LOGIN!=='function'){say('Chức năng đồng bộ Cloud chưa sẵn sàng. Vui lòng tải lại trang.');return;}btn.disabled=true;btn.textContent='⏳ Đang tải dữ liệu lên Cloud…';say('Đang lưu dữ liệu vừa nhập trên thiết bị trước, sau đó mới tải lên Cloud…');try{if(typeof window.CHAMCONG_SAVE_BEFORE_CLOUD_SYNC!=='function')throw new Error('Chưa sẵn sàng chức năng lưu dữ liệu cục bộ. Hãy tải lại trang.');const saved=await window.CHAMCONG_SAVE_BEFORE_CLOUD_SYNC();if(!saved)throw new Error('Không lưu được dữ liệu mới trên thiết bị; chưa gửi lên Cloud để tránh mất dữ liệu.');say('Đã lưu dữ liệu mới trên thiết bị. Đang tải các bản ghi mới/cập nhật lên Cloud…');const result=await window.CHAMCONG_SYNC_AFTER_LOGIN();if(!result?.ok)throw new Error(result?.error||'Đồng bộ chưa hoàn tất. Hãy thử lại sau.');say('✅ Đã tải dữ liệu lên Cloud thành công. Các thiết bị khác sẽ nhận dữ liệu mới trong lần đồng bộ tiếp theo.');btn.textContent='✅ Đã tải dữ liệu lên Cloud';}catch(e){say('❌ Tải lên Cloud thất bại: '+(e.message||e)+'\nDữ liệu trên máy vẫn được giữ nguyên; bạn có thể nhấn nút để thử lại.');btn.textContent='🔄 Thử tải lại lên Cloud';}finally{btn.disabled=false;}});
 $('ccV14Close')?.addEventListener('click',()=>$('ccV14Panel').classList.remove('open'));
 $('ccV14Panel')?.addEventListener('click',e=>{if(e.target===$('ccV14Panel'))$('ccV14Panel').classList.remove('open');});
 $('ccV14Import')?.addEventListener('click',()=>{const input=$('fileInput');if(!input){say('Không tìm thấy bộ nhập file hiện có của V13. Vui lòng tải lại trang và thử lại.');return;}input.click();});
