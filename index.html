@@ -4522,7 +4522,7 @@ async function v16SyncCycle(manual=false){
   local.raw=local.raw||{};
   for(const ds of V16_DATASETS)if(!Array.isArray(local.raw[ds]))local.raw[ds]=[];
   // Bootstrap một lần: nhập snapshot Cloud trước, sau đó mới nhập dữ liệu chỉ có trên máy.
-  if(!status.meta?.bootstrapped && Number(status.recordCount||0)===0 && !isViewer){
+  if(!status.meta?.bootstrapped && !isViewer){
    say('V16: đang chuyển dữ liệu Cloud cũ sang kho từng bản ghi…');
    if(legacy.exists&&legacy.state?.raw){
     const cloudItems=v16MakeItems(legacy.state,legacy.updatedAt||legacy.state.savedAt);
@@ -4537,7 +4537,7 @@ async function v16SyncCycle(manual=false){
    await api('/api/records/bootstrap/complete','POST',{confirm:true});
   }
   let remote=await v16PullAll();
-  if(isViewer&&Number(status.recordCount||0)===0&&!status.meta?.bootstrapped){
+  if(isViewer&&!status.meta?.bootstrapped){
    if(legacy.exists){const view=mergePreserveBoth(local,legacy.state,legacy.updatedAt);await writeLocal(view);local=view;lastSyncResult.updatedLocal=true;}
    say('V16 đang chờ Admin chuyển dữ liệu lần đầu. Đang giữ chế độ chỉ xem.');
    lastSyncResult.ok=true;return lastSyncResult;
