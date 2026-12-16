@@ -4382,13 +4382,16 @@ async function deleteCloudData(){
  finally{if(btn)btn.disabled=false;}
 }
 function rowKey(r,k){
- const g=(...ks)=>{for(const x of ks){const v=r&&r[x];if(v!==undefined&&v!==null&&String(v).trim()!=='')return String(v).trim().toLowerCase();}return '';};
- if(k==='users')return g('WD No.','WD No','WorkDay No','User','Employee ID SAP');
- if(k==='timeAttend'){const a=g('WD No.','Employee ID SAP','Employee ID'),b=g('Attend Date');return a&&b?a+'|'+b:'';}
- if(k==='turnstile'){const id=g('RowID','Row ID','ID');if(id)return 'row:'+id;const a=g('WorkDay No','WD No.'),b=g('Turrnstile Date','Turnstile Date','Attend Date'),c=g('Turrnstile Time','Turnstile Time','Time');return a&&b&&c?a+'|'+b+'|'+c+'|'+g('WhereNameIN')+'|'+g('WhereNameOUT'):'';}
- if(k==='leaveTickets'){const a=g('Request No.','Request No'),b=g('Requested For'),c=g('From Date');return a&&b&&c?a+'|'+b+'|'+c+'|'+g('To Date')+'|'+g('Leave Code'):'';}
- if(k==='taaTickets'){const a=g('Request No.','Request No'),b=g('Adjustment #','Adjustment No'),c=g('Requested For');return a&&(b||c)?a+'|'+b+'|'+c:'';}
- return '';
+ const norm=x=>String(x??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+ const fields=new Map(Object.keys(r||{}).map(x=>[norm(x),r[x]]));
+ const g=(...names)=>{for(const name of names){const v=fields.get(norm(name));if(v!==undefined&&v!==null&&String(v).trim()!=='')return String(v).trim().toLowerCase();}return '';};
+ let key='';
+ if(k==='users')key=g('WD No.','WD No','WorkDay No','Work Day No','Employee ID SAP','Employee ID','SAP ID','Employee Code','User ID','User');
+ if(k==='timeAttend'){const a=g('WD No.','WD No','WorkDay No','Work Day No','Employee ID SAP','Employee ID','SAP ID','Employee Code'),b=g('Attend Date','Attendance Date','Work Date','Date','Transaction Date'),shift=g('Shift Code','Shift','Day Night');key=a&&b?[a,b,shift].filter(Boolean).join('|'):'';}
+ if(k==='turnstile'){const id=g('RowID','Row ID','ID','Record ID','Transaction ID');if(id)key='row:'+id;else{const a=g('WorkDay No','WD No.','WD No','Employee ID SAP','Employee ID','SAP ID'),b=g('Turrnstile Date','Turnstile Date','Attend Date','Date'),c=g('Turrnstile Time','Turnstile Time','Time');key=a&&b&&c?[a,b,c,g('WhereNameIN','Where Name IN','Location IN'),g('WhereNameOUT','Where Name OUT','Location OUT')].join('|'):'';}}
+ if(k==='leaveTickets'){const a=g('Request No.','Request No','Request Number','Ticket No'),b=g('Requested For','Employee ID SAP','Employee ID','WD No','WorkDay No'),c=g('From Date','Start Date','Leave Start Date');key=a&&b&&c?[a,b,c,g('To Date','End Date','Leave End Date'),g('Leave Code','Leave Type','Type')].join('|'):'';}
+ if(k==='taaTickets'){const a=g('Request No.','Request No','Request Number','Ticket No'),b=g('Adjustment #','Adjustment No','Adjustment Number'),c=g('Requested For','Employee ID SAP','Employee ID','WD No','WorkDay No');key=a&&(b||c)?[a,b,c].join('|'):'';}
+ return key||('unkeyed:'+v16Hash(r||{}));
 }
 function rowUpdateStamp(row){
  const keys=['updatedAt','UpdatedAt','modifiedAt','ModifiedAt','LastModified','Last Modified','Updated On','Update Date','Modified Date'];
@@ -4516,22 +4519,28 @@ async function v16PullAll(){
  return all;
 }
 async function v16Push(items){
- // Giữ mỗi request nhỏ để tránh Worker vượt CPU khi xử lý snapshot lớn.
- const batchSize=20;
+ const batchSize=25;let received=0,applied=0,conflicts=0;
  for(let i=0;i<items.length;i+=batchSize){
-  await api('/api/records/batch','POST',{records:items.slice(i,i+batchSize)});
-  if(i+batchSize<items.length)await new Promise(resolve=>setTimeout(resolve,40));
+  const result=await api('/api/records/batch','POST',{records:items.slice(i,i+batchSize)});
+  received+=Number(result.received||0);applied+=Number(result.applied||0);conflicts+=Number(result.conflicts||0);
+  if(i+batchSize<items.length)await new Promise(resolve=>setTimeout(resolve,20));
  }
+ return {received,applied,conflicts};
 }
 function v16MakeItems(payload,stamp,onlyMissing=false){
  const out=[];
  for(const ds of V16_DATASETS)for(const row of (payload?.raw?.[ds]||[])){
-  const key=rowKey(row,ds);if(!key)continue;
-  const item={dataset:ds,key,record:row};
-  if(stamp)item.updatedAt=stamp;
-  out.push(item);
+  const key=rowKey(row,ds),item={dataset:ds,key,record:row};if(stamp)item.updatedAt=stamp;out.push(item);
  }
  return out;
+}
+function v16Diagnose(payload){
+ const report={};
+ for(const ds of V16_DATASETS){const rows=Array.isArray(payload?.raw?.[ds])?payload.raw[ds]:[],seen=new Set();let fallback=0,duplicates=0;
+  for(const row of rows){const key=rowKey(row,ds);if(key.startsWith('unkeyed:'))fallback++;if(seen.has(key))duplicates++;else seen.add(key);}
+  report[ds]={total:rows.length,uniqueKeys:seen.size,fallbackKeys:fallback,duplicateKeys:duplicates};
+ }
+ return report;
 }
 function v16RowsFromRecords(records){
  const raw={};
@@ -4611,7 +4620,9 @@ async function v16SyncCycle(manual=false){
   await writeLocal(merged);localFingerprint='';
   localFingerprint=(()=>{const j=JSON.stringify(merged);return j.length+':'+j.slice(0,120)+':'+j.slice(-120);})();
   lastSyncResult={ok:true,updatedLocal:true};
-  say('V16 đồng bộ thành công · '+Object.values(nextRaw).reduce((n,a)=>n+a.length,0).toLocaleString('vi-VN')+' bản ghi · '+new Date().toLocaleTimeString('vi-VN'));
+  const diag=v16Diagnose(merged),fallbackTotal=Object.values(diag).reduce((n,x)=>n+x.fallbackKeys,0),dupTotal=Object.values(diag).reduce((n,x)=>n+x.duplicateKeys,0);
+   const countText=V16_DATASETS.map(ds=>ds+': '+nextRaw[ds].length.toLocaleString('vi-VN')).join(' · ');
+   say('V16 đồng bộ thành công · '+Object.values(nextRaw).reduce((n,a)=>n+a.length,0).toLocaleString('vi-VN')+' bản ghi. '+countText+'. Khóa dự phòng: '+fallbackTotal+' · Khóa trùng: '+dupTotal+'. '+new Date().toLocaleTimeString('vi-VN'));
  }catch(e){
   lastSyncResult={ok:false,updatedLocal:lastSyncResult.updatedLocal,error:e.message};
   say('Đồng bộ V16 chưa thành công: '+e.message,true);console.warn('[ChamCong V16 Sync]',e);
