@@ -4330,15 +4330,19 @@ const WORKER='https://cham-cong-cloud-sync.phung11272.workers.dev';
 const DB_NAME='ChamCongOfflineDB',DB_STORE='app',DB_KEY='main-state';
 let busy=false,localFingerprint='',remoteRevision=-1,panel,statusEl,syncNowBtn,lastSyncResult={ok:false,updatedLocal:false};
 const style=document.createElement('style');
-style.textContent='#ccSyncFab{border:1px solid transparent;border-radius:9px;padding:9px 14px;background:#1d4ed8;color:white;font-weight:700;cursor:pointer;font:600 13px Segoe UI,Arial,sans-serif;display:inline-flex;align-items:center;gap:6px}#ccSyncPanel{position:fixed;right:18px;bottom:82px;width:min(390px,calc(100vw - 28px));z-index:99999;background:#fff;border:1px solid #dbe3ef;border-radius:16px;padding:16px;box-shadow:0 18px 55px #0f172a30;font:14px/1.45 Segoe UI,Arial;color:#0f172a}#ccSyncPanel[hidden]{display:none}#ccSyncPanel h3{margin:0 0 8px;font-size:17px}#ccSyncPanel p{margin:7px 0;color:#475569}#ccSyncPanel .ccrow{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}#ccSyncPanel button{border:0;border-radius:8px;padding:9px 12px;background:#1d4ed8;color:white;font-weight:700;cursor:pointer}#ccSyncPanel button.secondary{background:#e2e8f0;color:#0f172a}#ccSyncStatus{margin-top:10px;padding:9px;border-radius:8px;background:#f1f5f9;overflow-wrap:anywhere}#ccSyncHint{color:#64748b;font-size:12px;margin-top:8px}';
+style.textContent='#ccSyncFab{border:1px solid transparent;border-radius:9px;padding:9px 14px;background:#1d4ed8;color:white;font-weight:700;cursor:pointer;font:600 13px Segoe UI,Arial,sans-serif;display:inline-flex;align-items:center;gap:6px}#ccSyncPanel{position:fixed;right:18px;bottom:82px;width:min(390px,calc(100vw - 28px));z-index:99999;background:#fff;border:1px solid #dbe3ef;border-radius:16px;padding:16px;box-shadow:0 18px 55px #0f172a30;font:14px/1.45 Segoe UI,Arial;color:#0f172a}#ccSyncPanel[hidden]{display:none}#ccSyncPanel h3{margin:0 0 8px;font-size:17px}#ccSyncPanel p{margin:7px 0;color:#475569}#ccSyncPanel .ccrow{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}#ccSyncPanel button{border:0;border-radius:8px;padding:9px 12px;background:#1d4ed8;color:white;font-weight:700;cursor:pointer}#ccSyncPanel button.secondary{background:#e2e8f0;color:#0f172a}#ccSyncStatus{margin-top:10px;padding:9px;border-radius:8px;background:#f1f5f9;overflow-wrap:anywhere}#ccSyncProgressWrap{margin-top:8px}#ccSyncProgressTrack{height:9px;background:#e2e8f0;border-radius:99px;overflow:hidden}#ccSyncProgressBar{height:100%;width:0%;background:#2563eb;border-radius:99px;transition:width .2s ease}#ccSyncProgressText{font-size:12px;color:#334155;margin-top:4px}#ccSyncSavedAt{font-size:12px;color:#0f766e;font-weight:700;margin-top:7px}#ccSyncHint{color:#64748b;font-size:12px;margin-top:8px}';
 document.head.appendChild(style);
 function say(msg,bad=false){if(statusEl){statusEl.textContent=msg;statusEl.style.background=bad?'#fef2f2':'#f1f5f9';statusEl.style.color=bad?'#991b1b':'#0f172a';}}
+function setSyncProgress(percent,label){const p=Math.max(0,Math.min(100,Math.round(percent)));const bar=panel&&panel.querySelector('#ccSyncProgressBar'),txt=panel&&panel.querySelector('#ccSyncProgressText');if(bar)bar.style.width=p+'%';if(txt)txt.textContent=p+'% · '+label;}
+function setCloudSavedAt(value){const el=panel&&panel.querySelector('#ccSyncSavedAt');if(!el)return;if(value){const d=new Date(value);el.textContent='Lần lưu Cloud gần nhất: '+(Number.isNaN(d.getTime())?value:d.toLocaleString('vi-VN'));}else el.textContent='Lần lưu Cloud gần nhất: Chưa có thông tin';}
+function rememberCloudSavedAt(value){if(!value)return;try{localStorage.setItem('CHAMCONG_V16_CLOUD_SAVED_AT',value);}catch(_){}setCloudSavedAt(value);}
 function makeUI(){
  const fab=document.createElement('button');fab.id='ccSyncFab';fab.type='button';fab.textContent='☁ Cloud: tự động';
  panel=document.createElement('section');panel.id='ccSyncPanel';panel.hidden=true;
- panel.innerHTML='<h3>☁ Đồng bộ Cloud dùng chung</h3><p><b>Máy chủ:</b> Cloudflare · tự cấu hình</p><p><b>Dữ liệu:</b> Một kho chung cho Admin, User, Viewer và mọi thiết bị. Quyền tài khoản quyết định quyền xem/ghi.</p><div class="ccrow"><button id="ccSyncNow" type="button">Đồng bộ ngay</button><button id="ccSyncRecover" type="button" class="secondary" hidden>⬇ Khôi phục dữ liệu từ Cloud</button><button id="ccDeleteData" type="button" class="secondary" hidden>🗑 Xóa dữ liệu Cloud</button><button id="ccSyncClose" class="secondary" type="button">Đóng</button></div><div id="ccSyncStatus" role="status">Đang chờ đăng nhập để đồng bộ…</div><div id="ccSyncHint">Khi đăng nhập trên máy mới, dữ liệu Cloud sẽ tự tải về. Đồng bộ nền mỗi 30 giây. Dữ liệu xung đột sẽ được giữ nguyên để kiểm tra, không tự ghi đè. Xóa dữ liệu Cloud sẽ áp dụng trên tất cả thiết bị.</div>';
+ panel.innerHTML='<h3>☁ Đồng bộ Cloud dùng chung</h3><p><b>Máy chủ:</b> Cloudflare · tự cấu hình</p><p><b>Dữ liệu:</b> Một kho chung cho Admin, User, Viewer và mọi thiết bị. Quyền tài khoản quyết định quyền xem/ghi.</p><div class="ccrow"><button id="ccSyncNow" type="button">Đồng bộ ngay</button><button id="ccSyncRecover" type="button" class="secondary" hidden>⬇ Khôi phục dữ liệu từ Cloud</button><button id="ccDeleteData" type="button" class="secondary" hidden>🗑 Xóa dữ liệu Cloud</button><button id="ccSyncClose" class="secondary" type="button">Đóng</button></div><div id="ccSyncStatus" role="status">Đang chờ đăng nhập để đồng bộ…</div><div id="ccSyncProgressWrap"><div id="ccSyncProgressTrack"><div id="ccSyncProgressBar"></div></div><div id="ccSyncProgressText">Chưa có tiến trình đồng bộ</div></div><div id="ccSyncSavedAt">Lần lưu Cloud gần nhất: Chưa có thông tin</div><div id="ccSyncHint">Khi đăng nhập trên máy mới, dữ liệu Cloud sẽ tự tải về. Đồng bộ nền mỗi 30 giây. Dữ liệu xung đột sẽ được giữ nguyên để kiểm tra, không tự ghi đè. Xóa dữ liệu Cloud sẽ áp dụng trên tất cả thiết bị.</div>';
  const toolbar=document.querySelector('.topbar-actions');if(toolbar){toolbar.appendChild(fab);fab.className='btn btn-primary';}else document.body.appendChild(fab);
  document.body.appendChild(panel);statusEl=panel.querySelector('#ccSyncStatus');syncNowBtn=panel.querySelector('#ccSyncNow');
+ try{setCloudSavedAt(localStorage.getItem('CHAMCONG_V16_CLOUD_SAVED_AT'));}catch(_){}
  fab.onclick=()=>panel.hidden=!panel.hidden;panel.querySelector('#ccSyncClose').onclick=()=>panel.hidden=true;syncNowBtn.onclick=()=>syncCycle(true);panel.querySelector('#ccSyncRecover').onclick=()=>recoverFromCloud();panel.querySelector('#ccDeleteData').onclick=()=>deleteCloudData();
 }
 function openDb(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||new Error('Không mở được IndexedDB'));});}
@@ -4473,7 +4477,7 @@ async function legacySyncCycle(manual=false){
  busy=true;if(syncNowBtn)syncNowBtn.disabled=true;
  try{
   const health=await fetch(WORKER+'/api/status?check='+Date.now(),{cache:'no-store'}).then(r=>r.json());if(!health.ok)throw new Error('Worker chưa sẵn sàng.');
-  let local=await readLocal();const cloud=await api('/api/sync');
+  let local=await readLocal();setSyncProgress(12,'Đang đọc dữ liệu trên thiết bị…');const cloud=await api('/api/sync');
   const account=JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null');const isViewer=String(account?.role||'').toLowerCase()==='viewer';
   // Máy mới/chưa có snapshot: tải nguyên bản Cloud về trước, tuyệt đối không đẩy dữ liệu mẫu lên.
   if((!local||!local.raw)&&cloud.exists){await writeLocal(cloud.state);remoteRevision=cloud.revision;localFingerprint='';lastSyncResult={ok:true,updatedLocal:true};say('Đã tải dữ liệu chung mới nhất từ Cloud.');return lastSyncResult;}
@@ -4520,20 +4524,23 @@ function v16Hash(value){
  return (h1>>>0).toString(16).padStart(8,'0')+(h2>>>0).toString(16).padStart(8,'0');
 }
 const V16_DATASETS=['users','timeAttend','turnstile','leaveTickets','taaTickets'];
-async function v16PullAll(){
- const all={};
+async function v16PullAll(onProgress){
+ const all={};let completed=0;
  for(const ds of V16_DATASETS){
   const list=[];let offset=0,more=true;
   while(more){const p=await api('/api/records?dataset='+encodeURIComponent(ds)+'&limit=1000&offset='+offset);list.push(...(p.records||[]));more=!!p.hasMore;offset+=1000;if(offset>200000)throw new Error('Dữ liệu quá lớn hoặc phân trang không kết thúc.');}
-  all[ds]=list;
+  all[ds]=list;completed++;if(onProgress)onProgress(completed/V16_DATASETS.length,ds,list.length);
  }
  return all;
 }
-async function v16Push(items){
+async function v16Push(items,onProgress,startPercent=55,endPercent=90){
  const batchSize=25;let received=0,applied=0,conflicts=0;
+ if(!items.length){if(onProgress)onProgress(endPercent,'Không có bản ghi mới cần tải');return {received,applied,conflicts};}
+ const batches=Math.ceil(items.length/batchSize);
  for(let i=0;i<items.length;i+=batchSize){
   const result=await api('/api/records/batch','POST',{records:items.slice(i,i+batchSize)});
   received+=Number(result.received||0);applied+=Number(result.applied||0);conflicts+=Number(result.conflicts||0);
+  const done=Math.min(i+batchSize,items.length);if(onProgress)onProgress(startPercent+(endPercent-startPercent)*done/items.length,'Đã gửi '+done.toLocaleString('vi-VN')+'/'+items.length.toLocaleString('vi-VN')+' bản ghi');
   if(i+batchSize<items.length)await new Promise(resolve=>setTimeout(resolve,20));
  }
  return {received,applied,conflicts};
@@ -4562,9 +4569,10 @@ async function v16SyncCycle(manual=false){
  lastSyncResult={ok:false,updatedLocal:false};
  if(!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143')){if(manual)say('Vui lòng đăng nhập trước khi đồng bộ.',true);return lastSyncResult;}
  if(busy)return lastSyncResult;
- busy=true;if(syncNowBtn)syncNowBtn.disabled=true;
+ busy=true;if(syncNowBtn)syncNowBtn.disabled=true;setSyncProgress(2,'Đang kết nối Cloud…');
  try{
-  const status=await api('/api/records/status');
+  const status=await api('/api/records/status');if(status.meta?.updated_at)rememberCloudSavedAt(status.meta.updated_at);else{try{setCloudSavedAt(localStorage.getItem('CHAMCONG_V16_CLOUD_SAVED_AT'));}catch(_){}}
+  setSyncProgress(8,'Đã kết nối Cloud, kiểm tra dữ liệu…');
   if(!status.migrationReady)throw new Error('Bảng V16 chưa sẵn sàng trên Worker. '+(status.migrationError||'Hãy kiểm tra migration D1 và triển khai Worker mới.'));
   let local=await readLocal();
   const account=JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null');
@@ -4579,21 +4587,21 @@ async function v16SyncCycle(manual=false){
   if(status.meta?.bootstrapped&&(isViewer||!legacy.exists))local.syncV16LegacyChecked=true;
   // Bootstrap một lần: nhập snapshot Cloud trước, sau đó mới nhập dữ liệu chỉ có trên máy.
   if(!status.meta?.bootstrapped && !isViewer){
-   say('V16: đang chuyển dữ liệu Cloud cũ sang kho từng bản ghi…');
+   say('V16: đang chuyển dữ liệu Cloud cũ sang kho từng bản ghi…');setSyncProgress(15,'Đang chuyển dữ liệu Cloud cũ…');
    if(legacy.exists&&legacy.state?.raw){
     const cloudItems=v16MakeItems(legacy.state,legacy.updatedAt||legacy.state.savedAt);
-    await v16Push(cloudItems);
+    await v16Push(cloudItems,(p,m)=>setSyncProgress(15+p*15,'Chuyển dữ liệu cũ: '+m),15,30);
     local=mergePreserveBoth(local,legacy.state,legacy.updatedAt);
    }
    const localItems=v16MakeItems(local,null);
-   await v16Push(localItems);
+   await v16Push(localItems,(p,m)=>setSyncProgress(30+p*15,'Tải dữ liệu thiết bị: '+m),30,45);
    // Đưa cả các phiên bản local đã được lưu trong archive vào bảng xung đột.
    const archived=(local.syncConflictArchive||[]).filter(x=>x&&V16_DATASETS.includes(x.type)&&x.key&&x.row).map(x=>({dataset:x.type,key:x.key,record:x.row}));
-   await v16Push(archived);
+   await v16Push(archived,(p,m)=>setSyncProgress(45+p*5,'Lưu bản ghi đối chiếu: '+m),45,50);
    await api('/api/records/bootstrap/complete','POST',{confirm:true});
     local.syncV16LegacyChecked=true;
   }
-  let remote=await v16PullAll();
+  setSyncProgress(52,'Đang tải danh sách dữ liệu từ Cloud…');let remote=await v16PullAll((p,ds,n)=>setSyncProgress(52+p*13,'Đã kiểm tra '+ds+' ('+n.toLocaleString('vi-VN')+' dòng)'));
   // One-time reconciliation against the preserved legacy snapshot. This recovers rows skipped by earlier key rules without overwriting newer Cloud rows.
   if(status.meta?.bootstrapped&&!isViewer&&legacy.exists&&legacy.state?.raw&&!local.syncV16LegacyChecked){
    const missing=[],variants=[];
@@ -4607,7 +4615,7 @@ async function v16SyncCycle(manual=false){
    }
    if(missing.length||variants.length){
     say('V16: đang đối chiếu kho cũ để khôi phục bản ghi còn thiếu ('+missing.length.toLocaleString('vi-VN')+')…');
-    await v16Push(missing);await v16Push(variants);remote=await v16PullAll();
+    await v16Push(missing,(p,m)=>setSyncProgress(66+p*9,'Khôi phục bản ghi thiếu: '+m),66,75);await v16Push(variants,(p,m)=>setSyncProgress(75+p*5,'Lưu phiên bản đối chiếu: '+m),75,80);remote=await v16PullAll((p,ds)=>setSyncProgress(80+p*5,'Đang xác minh '+ds+'…'));
    }
    local.syncV16LegacyChecked=true;
   }
@@ -4639,8 +4647,8 @@ async function v16SyncCycle(manual=false){
   }
   if(!isViewer&&push.length){
    say('V16: đang đồng bộ '+push.length.toLocaleString('vi-VN')+' thay đổi…');
-   await v16Push(push);
-   remote=await v16PullAll();
+   await v16Push(push,(p,m)=>setSyncProgress(65+p*25,m),65,90);
+   setSyncProgress(92,'Đang xác minh dữ liệu đã ghi lên Cloud…');remote=await v16PullAll((p,ds)=>setSyncProgress(92+p*5,'Đang xác minh '+ds+'…'));
   }
   const nextRaw=v16RowsFromRecords(remote),nextBase={};
   for(const ds of V16_DATASETS){
@@ -4648,15 +4656,16 @@ async function v16SyncCycle(manual=false){
    for(const x of remote[ds]||[])if(!x.deletedAt)nextBase[ds][x.key]={v:Number(x.version)||1,h:v16Hash(x.record)};
   }
   const merged={...local,version:1,savedAt:new Date().toISOString(),raw:nextRaw,syncV16Base:nextBase,syncConflictArchive:archive};
-  await writeLocal(merged);localFingerprint='';
+  setSyncProgress(98,'Đang hoàn tất và lưu trạng thái…');await writeLocal(merged);localFingerprint='';
   localFingerprint=(()=>{const j=JSON.stringify(merged);return j.length+':'+j.slice(0,120)+':'+j.slice(-120);})();
   lastSyncResult={ok:true,updatedLocal:true};
   const diag=v16Diagnose(merged),fallbackTotal=Object.values(diag).reduce((n,x)=>n+x.fallbackKeys,0),dupTotal=Object.values(diag).reduce((n,x)=>n+x.duplicateKeys,0);
    const countText=V16_DATASETS.map(ds=>ds+': '+nextRaw[ds].length.toLocaleString('vi-VN')).join(' · ');
+   const cloudSavedAt=new Date().toISOString();rememberCloudSavedAt(cloudSavedAt);setSyncProgress(100,'Đã lưu và xác minh trên Cloud');
    say('V16 đồng bộ thành công · '+Object.values(nextRaw).reduce((n,a)=>n+a.length,0).toLocaleString('vi-VN')+' bản ghi. '+countText+'. Khóa dự phòng: '+fallbackTotal+' · Khóa trùng: '+dupTotal+'. '+new Date().toLocaleTimeString('vi-VN'));
  }catch(e){
   lastSyncResult={ok:false,updatedLocal:lastSyncResult.updatedLocal,error:e.message};
-  say('Đồng bộ V16 chưa thành công: '+e.message,true);console.warn('[ChamCong V16 Sync]',e);
+  setSyncProgress(0,'Đồng bộ thất bại — dữ liệu chưa được xác nhận hoàn tất');say('Đồng bộ V16 chưa thành công: '+e.message,true);console.warn('[ChamCong V16 Sync]',e);
  }finally{busy=false;if(syncNowBtn)syncNowBtn.disabled=false;}
  return lastSyncResult;
 }
