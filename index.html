@@ -4408,7 +4408,7 @@ async function syncCycle(manual=false){
   const before=JSON.stringify(local);
   if(cloud.exists){
    const conflicts=findAmbiguousConflicts(local,cloud.state);
-   if(conflicts.length){const recoverBtn=panel&&panel.querySelector('#ccSyncRecover');if(recoverBtn)recoverBtn.hidden=false;lastSyncResult={ok:false,updatedLocal:false,error:'Phát hiện '+conflicts.length+' xung đột dữ liệu. Đã giữ nguyên dữ liệu trên máy và Cloud.'};say('TẠM DỪNG ĐỒNG BỘ: phát hiện '+conflicts.length+' xung đột. Bạn có thể chọn “Khôi phục dữ liệu từ Cloud” để thay thế dữ liệu trên máy này bằng bản Cloud.',true);return lastSyncResult;}
+   if(conflicts.length){if(panel)panel.hidden=false;const recoverBtn=panel&&panel.querySelector('#ccSyncRecover');if(recoverBtn)recoverBtn.hidden=false;lastSyncResult={ok:false,updatedLocal:false,error:'Phát hiện '+conflicts.length+' xung đột dữ liệu. Đã giữ nguyên dữ liệu trên máy và Cloud.'};say('TẠM DỪNG ĐỒNG BỘ: phát hiện '+conflicts.length+' xung đột. Bạn có thể chọn “Khôi phục dữ liệu từ Cloud” để thay thế dữ liệu trên máy này bằng bản Cloud.',true);return lastSyncResult;}
   }
   if(cloud.exists&&(cloud.revision!==remoteRevision||manual)){
    const merged=mergePayload(local,cloud.state,cloud.updatedAt);
@@ -4424,7 +4424,7 @@ async function syncCycle(manual=false){
     catch(e){
      if(e.status!==409||n===2)throw e;
      const latest=await api('/api/sync');const conflicts=findAmbiguousConflicts(local,latest.state);
-     if(conflicts.length){lastSyncResult={ok:false,updatedLocal:false,error:'Phát hiện '+conflicts.length+' xung đột sau khi Cloud thay đổi. Không ghi đè dữ liệu.'};say('TẠM DỪNG ĐỒNG BỘ: dữ liệu Cloud vừa thay đổi và có xung đột. Không ghi đè dữ liệu.',true);return lastSyncResult;}
+     if(conflicts.length){if(panel)panel.hidden=false;const recoverBtn=panel&&panel.querySelector('#ccSyncRecover');if(recoverBtn)recoverBtn.hidden=false;lastSyncResult={ok:false,updatedLocal:false,error:'Phát hiện '+conflicts.length+' xung đột sau khi Cloud thay đổi. Không ghi đè dữ liệu.'};say('TẠM DỪNG ĐỒNG BỘ: dữ liệu Cloud vừa thay đổi và có xung đột. Không ghi đè dữ liệu.',true);return lastSyncResult;}
      const merged=mergePayload(local,latest.state,latest.updatedAt);await writeLocal(merged);local=merged;rev=latest.revision;
     }
    }
