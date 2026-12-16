@@ -4391,7 +4391,8 @@ async function replaceCloudFromThisDevice(){
  try{
   setSyncProgress(2,'Đang kiểm tra dữ liệu nguồn trên máy…');say('Đang thay thế dữ liệu Cloud. Không đóng trang hoặc đăng xuất.');
   const fresh=await readLocal();if(!fresh||!fresh.raw)throw new Error('Không còn đọc được dữ liệu nguồn trên máy. Cloud chưa bị thay đổi.');
-  const freshItems=v16MakeItems(fresh,null);
+  const freshDiag=v16Diagnose(fresh);const duplicateTotal=Object.values(freshDiag).reduce((n,x)=>n+x.duplicateKeys,0);if(duplicateTotal)throw new Error('Dữ liệu nguồn có '+duplicateTotal+' khóa trùng. Cloud chưa bị thay đổi; cần xử lý khóa trùng trước.');
+  const freshItems=v16MakeItems(fresh,new Date().toISOString());
   if(!freshItems.length)throw new Error('Không có bản ghi hợp lệ để tải lên. Cloud chưa bị thay đổi.');
   const checkCounts={};for(const ds of V16_DATASETS)checkCounts[ds]=(fresh.raw[ds]||[]).length;
   if(V16_DATASETS.some(ds=>checkCounts[ds]!==counts[ds]))throw new Error('Dữ liệu trên máy vừa thay đổi trong lúc xác nhận. Hãy mở lại thao tác để kiểm tra số dòng.');
@@ -4813,7 +4814,7 @@ render();
 </section>
 <script id="ccV149VersionChecker">
 (()=>{'use strict';
-const CURRENT='15.5',MANIFEST='./version.json',KEY='CHAMCONG_LAST_NOTIFIED_VERSION';
+const CURRENT='15.7',MANIFEST='./version.json',KEY='CHAMCONG_LAST_NOTIFIED_VERSION';
 const $=id=>document.getElementById(id);
 let latest=CURRENT,manifest=null,checking=false;
 const toolbar=document.querySelector('.topbar-actions'),btn=$('ccV149Btn'),panel=$('ccV149Panel');
