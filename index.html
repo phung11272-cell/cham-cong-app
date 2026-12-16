@@ -4379,6 +4379,28 @@ function mergeArray(a,b,k){
  for(const row of [...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])]){const key=rowKey(row,k)||'json:'+JSON.stringify(row);if(idx.has(key)){const at=idx.get(key),prior=out[at],p=rowUpdateStamp(prior),n=rowUpdateStamp(row);if(p&&n&&n>p)out[at]=row;}else{idx.set(key,out.length);out.push(row);}}
  return out;
 }
+function mergePreserveBoth(local,cloud,cloudAt){
+ if(!local)return cloud;if(!cloud)return local;
+ const keys=['users','timeAttend','turnstile','leaveTickets','taaTickets'],raw={},archive=[...(Array.isArray(cloud.syncConflictArchive)?cloud.syncConflictArchive:[]),...(Array.isArray(local.syncConflictArchive)?local.syncConflictArchive:[])];
+ for(const k of keys){
+  const ca=Array.isArray(cloud.raw&&cloud.raw[k])?cloud.raw[k]:[],la=Array.isArray(local.raw&&local.raw[k])?local.raw[k]:[],idx=new Map(),out=[];
+  for(const row of ca){const key=rowKey(row,k)||'json:'+JSON.stringify(row);if(!idx.has(key)){idx.set(key,out.length);out.push(row);}}
+  for(const row of la){
+   const key=rowKey(row,k)||'json:'+JSON.stringify(row);
+   if(!idx.has(key)){idx.set(key,out.length);out.push(row);continue;}
+   const prior=out[idx.get(key)];
+   if(JSON.stringify(prior)!==JSON.stringify(row)){
+    const entry={type:k,key,row,source:'local-preserved',savedAt:new Date().toISOString()};
+    if(!archive.some(x=>x.type===entry.type&&x.key===entry.key&&JSON.stringify(x.row)===JSON.stringify(row)))archive.push(entry);
+    const p=rowUpdateStamp(prior),n=rowUpdateStamp(row);
+    if(p&&n&&n>p)out[idx.get(key)]=row;
+   }
+  }
+  raw[k]=out;
+ }
+ const lt=Date.parse(local.savedAt||0)||0,ct=Date.parse(cloudAt||cloud.savedAt||0)||0,newer=ct>lt;
+ return {version:1,savedAt:new Date(Math.max(lt,ct,Date.now())).toISOString(),raw,config:newer?{...(local.config||{}),...(cloud.config||{})}:{...(cloud.config||{}),...(local.config||{})},fileNames:{...(cloud.fileNames||{}),...(local.fileNames||{})},breakNotes:{...(cloud.breakNotes||{}),...(local.breakNotes||{})},syncConflictArchive:archive};
+}
 function mergePayload(local,cloud,cloudAt){
  if(!local)return cloud;if(!cloud)return local;
  const lt=Date.parse(local.savedAt||0)||0,ct=Date.parse(cloudAt||cloud.savedAt||0)||0,newer=ct>lt,raw={};
@@ -4408,7 +4430,11 @@ async function syncCycle(manual=false){
   const before=JSON.stringify(local);
   if(cloud.exists){
    const conflicts=findAmbiguousConflicts(local,cloud.state);
-   if(conflicts.length){if(panel)panel.hidden=false;const recoverBtn=panel&&panel.querySelector('#ccSyncRecover');if(recoverBtn)recoverBtn.hidden=false;lastSyncResult={ok:false,updatedLocal:false,error:'Phát hiện '+conflicts.length+' xung đột dữ liệu. Đã giữ nguyên dữ liệu trên máy và Cloud.'};say('TẠM DỪNG ĐỒNG BỘ: phát hiện '+conflicts.length+' xung đột. Bạn có thể chọn “Khôi phục dữ liệu từ Cloud” để thay thế dữ liệu trên máy này bằng bản Cloud.',true);return lastSyncResult;}
+   if(conflicts.length){
+    const merged=mergePreserveBoth(local,cloud.state,cloud.updatedAt);
+    await writeLocal(merged);local=merged;localFingerprint='';
+    say('Đã gộp dữ liệu Cloud và dữ liệu mới trên máy. '+conflicts.length+' phiên bản trùng khóa được lưu vào mục lưu trữ xung đột để không mất dữ liệu.');
+   }
   }
   if(cloud.exists&&(cloud.revision!==remoteRevision||manual)){
    const merged=mergePayload(local,cloud.state,cloud.updatedAt);
@@ -4424,8 +4450,8 @@ async function syncCycle(manual=false){
     catch(e){
      if(e.status!==409||n===2)throw e;
      const latest=await api('/api/sync');const conflicts=findAmbiguousConflicts(local,latest.state);
-     if(conflicts.length){if(panel)panel.hidden=false;const recoverBtn=panel&&panel.querySelector('#ccSyncRecover');if(recoverBtn)recoverBtn.hidden=false;lastSyncResult={ok:false,updatedLocal:false,error:'Phát hiện '+conflicts.length+' xung đột sau khi Cloud thay đổi. Không ghi đè dữ liệu.'};say('TẠM DỪNG ĐỒNG BỘ: dữ liệu Cloud vừa thay đổi và có xung đột. Không ghi đè dữ liệu.',true);return lastSyncResult;}
-     const merged=mergePayload(local,latest.state,latest.updatedAt);await writeLocal(merged);local=merged;rev=latest.revision;
+     const merged=conflicts.length?mergePreserveBoth(local,latest.state,latest.updatedAt):mergePayload(local,latest.state,latest.updatedAt);
+     await writeLocal(merged);local=merged;rev=latest.revision;
     }
    }
    current=JSON.stringify(local);fp=current.length+':'+current.slice(0,120)+':'+current.slice(-120);localFingerprint=fp;
