@@ -4339,11 +4339,11 @@ function rememberCloudSavedAt(value){if(!value)return;try{localStorage.setItem('
 function makeUI(){
  const fab=document.createElement('button');fab.id='ccSyncFab';fab.type='button';fab.textContent='☁ Cloud: tự động';
  panel=document.createElement('section');panel.id='ccSyncPanel';panel.hidden=true;
- panel.innerHTML='<h3>☁ Đồng bộ Cloud dùng chung</h3><p><b>Máy chủ:</b> Cloudflare · tự cấu hình</p><p><b>Dữ liệu:</b> Một kho chung cho Admin, User, Viewer và mọi thiết bị. Quyền tài khoản quyết định quyền xem/ghi.</p><div class="ccrow"><button id="ccSyncNow" type="button">Đồng bộ ngay</button><button id="ccSyncRecover" type="button" class="secondary" hidden>⬇ Khôi phục dữ liệu từ Cloud</button><button id="ccDeleteData" type="button" class="secondary" hidden>🗑 Xóa dữ liệu Cloud</button><button id="ccSyncClose" class="secondary" type="button">Đóng</button></div><div id="ccSyncStatus" role="status">Đang chờ đăng nhập để đồng bộ…</div><div id="ccSyncProgressWrap"><div id="ccSyncProgressTrack"><div id="ccSyncProgressBar"></div></div><div id="ccSyncProgressText">Chưa có tiến trình đồng bộ</div></div><div id="ccSyncSavedAt">Lần lưu Cloud gần nhất: Chưa có thông tin</div><div id="ccSyncHint">Khi đăng nhập trên máy mới, dữ liệu Cloud sẽ tự tải về. Đồng bộ nền mỗi 30 giây. Dữ liệu xung đột sẽ được giữ nguyên để kiểm tra, không tự ghi đè. Xóa dữ liệu Cloud sẽ áp dụng trên tất cả thiết bị.</div>';
+ panel.innerHTML='<h3>☁ Đồng bộ Cloud dùng chung</h3><p><b>Máy chủ:</b> Cloudflare · tự cấu hình</p><p><b>Dữ liệu:</b> Một kho chung cho Admin, User, Viewer và mọi thiết bị. Quyền tài khoản quyết định quyền xem/ghi.</p><div class="ccrow"><button id="ccSyncNow" type="button">Đồng bộ ngay</button><button id="ccSyncRecover" type="button" class="secondary" hidden>⬇ Khôi phục dữ liệu từ Cloud</button><button id="ccDeleteData" type="button" class="secondary" hidden>🗑 Xóa dữ liệu Cloud</button><button id="ccReplaceCloud" type="button" class="secondary" hidden>♻ Thay Cloud bằng data máy này</button><button id="ccSyncClose" class="secondary" type="button">Đóng</button></div><div id="ccSyncStatus" role="status">Đang chờ đăng nhập để đồng bộ…</div><div id="ccSyncProgressWrap"><div id="ccSyncProgressTrack"><div id="ccSyncProgressBar"></div></div><div id="ccSyncProgressText">Chưa có tiến trình đồng bộ</div></div><div id="ccSyncSavedAt">Lần lưu Cloud gần nhất: Chưa có thông tin</div><div id="ccSyncHint">Khi đăng nhập trên máy mới, dữ liệu Cloud sẽ tự tải về. Đồng bộ nền mỗi 30 giây. Dữ liệu xung đột sẽ được giữ nguyên để kiểm tra, không tự ghi đè. Xóa dữ liệu Cloud sẽ áp dụng trên tất cả thiết bị.</div>';
  const toolbar=document.querySelector('.topbar-actions');if(toolbar){toolbar.appendChild(fab);fab.className='btn btn-primary';}else document.body.appendChild(fab);
  document.body.appendChild(panel);statusEl=panel.querySelector('#ccSyncStatus');syncNowBtn=panel.querySelector('#ccSyncNow');
  try{setCloudSavedAt(localStorage.getItem('CHAMCONG_V16_CLOUD_SAVED_AT'));}catch(_){}
- fab.onclick=()=>panel.hidden=!panel.hidden;panel.querySelector('#ccSyncClose').onclick=()=>panel.hidden=true;syncNowBtn.onclick=()=>syncCycle(true);panel.querySelector('#ccSyncRecover').onclick=()=>recoverFromCloud();panel.querySelector('#ccDeleteData').onclick=()=>deleteCloudData();
+ fab.onclick=()=>panel.hidden=!panel.hidden;panel.querySelector('#ccSyncClose').onclick=()=>panel.hidden=true;syncNowBtn.onclick=()=>syncCycle(true);panel.querySelector('#ccSyncRecover').onclick=()=>recoverFromCloud();panel.querySelector('#ccDeleteData').onclick=()=>deleteCloudData();panel.querySelector('#ccReplaceCloud').onclick=()=>replaceCloudFromThisDevice();
 }
 function openDb(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||new Error('Không mở được IndexedDB'));});}
 async function readLocal(){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readonly'),r=tx.objectStore(DB_STORE).get(DB_KEY);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);});}
@@ -4372,6 +4372,51 @@ async function recoverFromCloud(){
  finally{busy=false;if(btn)btn.disabled=false;if(syncNowBtn)syncNowBtn.disabled=false;}
 }
 
+async function replaceCloudFromThisDevice(){
+ const btn=panel&&panel.querySelector('#ccReplaceCloud');
+ if(busy)return;
+ const account=JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null');
+ if(String(account?.role||'').toLowerCase()!=='admin'){say('Chỉ Admin mới được thay thế toàn bộ dữ liệu Cloud.',true);return;}
+ if(!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143')){say('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',true);return;}
+ let snapshot;
+ try{snapshot=await readLocal();}catch(e){say('Không đọc được dữ liệu trên máy: '+e.message,true);return;}
+ if(!snapshot||!snapshot.raw){say('Máy này chưa có dữ liệu đã lưu. Không xóa Cloud.',true);return;}
+ const counts={};for(const ds of V16_DATASETS)counts[ds]=Array.isArray(snapshot.raw[ds])?snapshot.raw[ds].length:0;
+ const total=Object.values(counts).reduce((a,b)=>a+b,0);
+ if(total===0){say('Dữ liệu trên máy đang trống. Để bảo vệ dữ liệu, không cho phép xóa Cloud.',true);return;}
+ const summary=V16_DATASETS.map(ds=>ds+': '+counts[ds].toLocaleString('vi-VN')).join('\\n');
+ const ok=window.confirm('THAY TOÀN BỘ DATA CLOUD BẰNG DATA TRÊN MÁY NÀY?\\n\\nDữ liệu sẽ được tải lên từ bản IndexedDB hiện tại:\\n'+summary+'\\nTỔNG: '+total.toLocaleString('vi-VN')+' bản ghi.\\n\\nThao tác sẽ xóa dữ liệu chấm công cũ và kho snapshot cũ trên Cloud, sau đó tải đúng các dòng trên máy này lên. Tài khoản đăng nhập và lịch sử audit được giữ nguyên. Mọi thiết bị khác sẽ nhận bộ dữ liệu mới.\\n\\nChỉ tiếp tục nếu đây là máy đang chứa đủ dữ liệu mới cần giữ.');
+ if(!ok)return;
+ busy=true;if(btn)btn.disabled=true;if(syncNowBtn)syncNowBtn.disabled=true;
+ try{
+  setSyncProgress(2,'Đang kiểm tra dữ liệu nguồn trên máy…');say('Đang thay thế dữ liệu Cloud. Không đóng trang hoặc đăng xuất.');
+  const fresh=await readLocal();if(!fresh||!fresh.raw)throw new Error('Không còn đọc được dữ liệu nguồn trên máy. Cloud chưa bị thay đổi.');
+  const freshItems=v16MakeItems(fresh,null);
+  if(!freshItems.length)throw new Error('Không có bản ghi hợp lệ để tải lên. Cloud chưa bị thay đổi.');
+  const checkCounts={};for(const ds of V16_DATASETS)checkCounts[ds]=(fresh.raw[ds]||[]).length;
+  if(V16_DATASETS.some(ds=>checkCounts[ds]!==counts[ds]))throw new Error('Dữ liệu trên máy vừa thay đổi trong lúc xác nhận. Hãy mở lại thao tác để kiểm tra số dòng.');
+  setSyncProgress(5,'Đang xóa kho dữ liệu chấm công cũ trên Cloud…');
+  const reset=await api('/api/records/replace','POST',{confirmText:'THAY DATA CLOUD'});
+  setSyncProgress(10,'Đã xóa '+Number(reset.deletedRecords||0).toLocaleString('vi-VN')+' bản ghi cũ. Bắt đầu tải data mới…');
+  await v16Push(freshItems,(p,m)=>setSyncProgress(10+p*75,'Tải bộ dữ liệu mới: '+m),10,85);
+  setSyncProgress(88,'Đang tải lại dữ liệu Cloud để xác minh…');
+  const remote=await v16PullAll((p,ds,n)=>setSyncProgress(88+p*9,'Đang xác minh '+ds+' ('+n.toLocaleString('vi-VN')+' dòng)'));
+  const nextRaw=v16RowsFromRecords(remote),nextBase={};
+  for(const ds of V16_DATASETS){nextBase[ds]={};for(const x of remote[ds]||[])if(!x.deletedAt)nextBase[ds][x.key]={v:Number(x.version)||1,h:v16Hash(x.record)};}
+  const merged={...fresh,version:1,savedAt:new Date().toISOString(),raw:nextRaw,syncV16Base:nextBase,syncConflictArchive:[],syncV16LegacyChecked:true};
+  await writeLocal(merged);localFingerprint='';
+  const finalStatus=await api('/api/records/status');if(finalStatus.meta?.updated_at)rememberCloudSavedAt(finalStatus.meta.updated_at);
+  setSyncProgress(100,'Đã thay thế Cloud và xác minh xong');
+  const actual=Object.values(nextRaw).reduce((n,a)=>n+a.length,0);
+  say('✅ Đã thay thế Cloud thành công. Data cũ đã xóa; đã tải và xác minh '+actual.toLocaleString('vi-VN')+' bản ghi mới. Tài khoản và lịch sử audit vẫn được giữ. Các máy khác sẽ nhận bộ dữ liệu mới ở lần đồng bộ tiếp theo.');
+  lastSyncResult={ok:true,updatedLocal:true,replacedCloud:true};
+ }catch(e){
+  lastSyncResult={ok:false,error:e.message,replacedCloud:true};
+  setSyncProgress(0,'Thay thế chưa hoàn tất — cần thử tải lại');
+  say('❌ Thay thế Cloud chưa hoàn tất: '+e.message+'\\nBản dữ liệu nguồn trên máy này vẫn được giữ. Không xóa cache/trình duyệt; hãy thử lại thao tác thay Cloud để tải tiếp bộ dữ liệu này.',true);
+  console.error('[ChamCong Cloud Replace]',e);
+ }finally{busy=false;if(btn)btn.disabled=false;if(syncNowBtn)syncNowBtn.disabled=false;}
+}
 async function deleteCloudData(){
  if(busy)return;
  const account=JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null');
@@ -4577,7 +4622,7 @@ async function v16SyncCycle(manual=false){
   let local=await readLocal();
   const account=JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null');
   const isViewer=String(account?.role||'').toLowerCase()==='viewer';
-  const deleteBtn=panel&&panel.querySelector('#ccDeleteData');if(deleteBtn)deleteBtn.hidden=String(account?.role||'').toLowerCase()!=='admin';
+  const deleteBtn=panel&&panel.querySelector('#ccDeleteData');if(deleteBtn)deleteBtn.hidden=String(account?.role||'').toLowerCase()!=='admin';const replaceBtn=panel&&panel.querySelector('#ccReplaceCloud');if(replaceBtn)replaceBtn.hidden=String(account?.role||'').toLowerCase()!=='admin';
   // Chỉ đọc snapshot cũ đúng một lần trong giai đoạn bootstrap; không tải/giải nén snapshot khổng lồ mỗi 30 giây.
   const legacy=local?.syncV16LegacyChecked?{exists:false,revision:0}:await readLegacySnapshot();
   if((!local||!local.raw)&&legacy.exists){local=legacy.state;await writeLocal(local);lastSyncResult.updatedLocal=true;}
