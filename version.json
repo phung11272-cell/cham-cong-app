@@ -1,10 +1,10 @@
 {
   "app": "ChamCong",
-  "latestVersion": "15.5",
+  "latestVersion": "15.6",
   "releaseDate": "2026-12-17",
   "notes": [
-    "V15.5: Sửa lỗi nhập file xong đồng bộ Cloud vẫn lấy dữ liệu cũ.",
-    "Tự lưu dữ liệu vừa nhập vào IndexedDB trước khi cho phép tải lên Cloud.",
-    "Nút tải Cloud kiểm tra lưu cục bộ thành công trước khi chạy đồng bộ V16."
+    "V15.6: Hiển thị thanh tiến trình đồng bộ Cloud theo phần trăm.",
+    "Hiển thị thời gian lưu dữ liệu Cloud gần nhất từ máy chủ Cloudflare D1.",
+    "Thanh tiến trình theo dõi các giai đoạn tải lên, tải xuống và xác minh dữ liệu."
   ]
 }
