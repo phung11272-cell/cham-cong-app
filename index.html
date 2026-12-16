@@ -4320,14 +4320,38 @@ function say(msg,bad=false){if(statusEl){statusEl.textContent=msg;statusEl.style
 function makeUI(){
  const fab=document.createElement('button');fab.id='ccSyncFab';fab.type='button';fab.textContent='☁ Cloud: tự động';
  panel=document.createElement('section');panel.id='ccSyncPanel';panel.hidden=true;
- panel.innerHTML='<h3>☁ Đồng bộ Cloud dùng chung</h3><p><b>Máy chủ:</b> Cloudflare · tự cấu hình</p><p><b>Dữ liệu:</b> Một kho chung cho Admin, User, Viewer và mọi thiết bị. Quyền tài khoản quyết định quyền xem/ghi.</p><div class="ccrow"><button id="ccSyncNow" type="button">Đồng bộ ngay</button><button id="ccSyncClose" class="secondary" type="button">Đóng</button></div><div id="ccSyncStatus" role="status">Đang chờ đăng nhập để đồng bộ…</div><div id="ccSyncHint">Khi đăng nhập trên máy mới, dữ liệu Cloud sẽ tự tải về. Đồng bộ nền mỗi 30 giây. Dữ liệu xung đột sẽ được giữ nguyên để kiểm tra, không tự ghi đè.</div>';
+ panel.innerHTML='<h3>☁ Đồng bộ Cloud dùng chung</h3><p><b>Máy chủ:</b> Cloudflare · tự cấu hình</p><p><b>Dữ liệu:</b> Một kho chung cho Admin, User, Viewer và mọi thiết bị. Quyền tài khoản quyết định quyền xem/ghi.</p><div class="ccrow"><button id="ccSyncNow" type="button">Đồng bộ ngay</button><button id="ccSyncRecover" type="button" class="secondary" hidden>⬇ Khôi phục dữ liệu từ Cloud</button><button id="ccSyncClose" class="secondary" type="button">Đóng</button></div><div id="ccSyncStatus" role="status">Đang chờ đăng nhập để đồng bộ…</div><div id="ccSyncHint">Khi đăng nhập trên máy mới, dữ liệu Cloud sẽ tự tải về. Đồng bộ nền mỗi 30 giây. Dữ liệu xung đột sẽ được giữ nguyên để kiểm tra, không tự ghi đè.</div>';
  const toolbar=document.querySelector('.topbar-actions');if(toolbar){toolbar.appendChild(fab);fab.className='btn btn-primary';}else document.body.appendChild(fab);
  document.body.appendChild(panel);statusEl=panel.querySelector('#ccSyncStatus');syncNowBtn=panel.querySelector('#ccSyncNow');
- fab.onclick=()=>panel.hidden=!panel.hidden;panel.querySelector('#ccSyncClose').onclick=()=>panel.hidden=true;syncNowBtn.onclick=()=>syncCycle(true);
+ fab.onclick=()=>panel.hidden=!panel.hidden;panel.querySelector('#ccSyncClose').onclick=()=>panel.hidden=true;syncNowBtn.onclick=()=>syncCycle(true);panel.querySelector('#ccSyncRecover').onclick=()=>recoverFromCloud();
 }
 function openDb(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||new Error('Không mở được IndexedDB'));});}
 async function readLocal(){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readonly'),r=tx.objectStore(DB_STORE).get(DB_KEY);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);});}
 async function writeLocal(p){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put(p,DB_KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}
+async function recoverFromCloud(){
+ const btn=panel&&panel.querySelector('#ccSyncRecover');
+ if(busy)return;
+ const account=JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null');
+ if(String(account?.role||'').toLowerCase()==='viewer'){say('Tài khoản Viewer chỉ có quyền xem, không thể thay thế dữ liệu trên máy.',true);return;}
+ if(!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143')){say('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',true);return;}
+ const ok=window.confirm('XÁC NHẬN KHÔI PHỤC TỪ CLOUD\\n\\nDữ liệu chấm công đang lưu trên thiết bị này sẽ bị thay thế hoàn toàn bằng dữ liệu hiện có trên Cloud. Dữ liệu Cloud và các thiết bị khác KHÔNG bị xóa hoặc thay đổi. Bạn có chắc chắn muốn tiếp tục?');
+ if(!ok)return;
+ busy=true;if(btn)btn.disabled=true;if(syncNowBtn)syncNowBtn.disabled=true;
+ try{
+  say('Đang tải và kiểm tra dữ liệu Cloud trước khi thay thế dữ liệu trên máy…');
+  const cloud=await api('/api/sync');
+  if(!cloud||!cloud.exists||!cloud.state||!cloud.state.raw)throw new Error('Cloud chưa có bản dữ liệu hợp lệ. Dữ liệu trên máy vẫn được giữ nguyên.');
+  const raw=cloud.state.raw;
+  const counts=['users','timeAttend','turnstile','leaveTickets','taaTickets'].map(k=>(Array.isArray(raw[k])?raw[k].length:0));
+  if(!counts.some(n=>n>0))throw new Error('Bản Cloud không có dữ liệu để khôi phục. Dữ liệu trên máy vẫn được giữ nguyên.');
+  await writeLocal(cloud.state);
+  remoteRevision=cloud.revision||0;localFingerprint='';
+  say('Đã khôi phục dữ liệu Cloud ('+counts.reduce((a,b)=>a+b,0).toLocaleString('vi-VN')+' bản ghi). Đang tải lại ứng dụng…');
+  setTimeout(()=>window.location.reload(),700);
+ }catch(e){say('Khôi phục không thành công: '+e.message+' Dữ liệu trên máy chưa bị thay thế.',true);console.error('[ChamCong Cloud Recovery]',e);}
+ finally{busy=false;if(btn)btn.disabled=false;if(syncNowBtn)syncNowBtn.disabled=false;}
+}
+
 function rowKey(r,k){
  const g=(...ks)=>{for(const x of ks){const v=r&&r[x];if(v!==undefined&&v!==null&&String(v).trim()!=='')return String(v).trim().toLowerCase();}return '';};
  if(k==='users')return g('WD No.','WD No','WorkDay No','User','Employee ID SAP');
@@ -4384,7 +4408,7 @@ async function syncCycle(manual=false){
   const before=JSON.stringify(local);
   if(cloud.exists){
    const conflicts=findAmbiguousConflicts(local,cloud.state);
-   if(conflicts.length){lastSyncResult={ok:false,updatedLocal:false,error:'Phát hiện '+conflicts.length+' xung đột dữ liệu. Đã giữ nguyên dữ liệu trên máy và Cloud.'};say('TẠM DỪNG ĐỒNG BỘ: phát hiện '+conflicts.length+' bản ghi trùng khóa nhưng khác nội dung, không có thời gian cập nhật đáng tin cậy. Dữ liệu hai bên được giữ nguyên.',true);return lastSyncResult;}
+   if(conflicts.length){const recoverBtn=panel&&panel.querySelector('#ccSyncRecover');if(recoverBtn)recoverBtn.hidden=false;lastSyncResult={ok:false,updatedLocal:false,error:'Phát hiện '+conflicts.length+' xung đột dữ liệu. Đã giữ nguyên dữ liệu trên máy và Cloud.'};say('TẠM DỪNG ĐỒNG BỘ: phát hiện '+conflicts.length+' xung đột. Bạn có thể chọn “Khôi phục dữ liệu từ Cloud” để thay thế dữ liệu trên máy này bằng bản Cloud.',true);return lastSyncResult;}
   }
   if(cloud.exists&&(cloud.revision!==remoteRevision||manual)){
    const merged=mergePayload(local,cloud.state,cloud.updatedAt);
