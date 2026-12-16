@@ -4387,7 +4387,7 @@ function rowKey(r,k){
  const g=(...names)=>{for(const name of names){const v=fields.get(norm(name));if(v!==undefined&&v!==null&&String(v).trim()!=='')return String(v).trim().toLowerCase();}return '';};
  let key='';
  if(k==='users')key=g('WD No.','WD No','WorkDay No','Work Day No','Employee ID SAP','Employee ID','SAP ID','Employee Code','User ID','User');
- if(k==='timeAttend'){const a=g('WD No.','WD No','WorkDay No','Work Day No','Employee ID SAP','Employee ID','SAP ID','Employee Code'),b=g('Attend Date','Attendance Date','Work Date','Date','Transaction Date'),shift=g('Shift Code','Shift','Day Night');key=a&&b?[a,b,shift].filter(Boolean).join('|'):'';}
+ if(k==='timeAttend'){const a=g('WD No.','WD No','WorkDay No','Work Day No','Employee ID SAP','Employee ID','SAP ID','Employee Code'),b=g('Attend Date','Attendance Date','Work Date','Date','Transaction Date');key=a&&b?a+'|'+b:'';}
  if(k==='turnstile'){const id=g('RowID','Row ID','ID','Record ID','Transaction ID');if(id)key='row:'+id;else{const a=g('WorkDay No','WD No.','WD No','Employee ID SAP','Employee ID','SAP ID'),b=g('Turrnstile Date','Turnstile Date','Attend Date','Date'),c=g('Turrnstile Time','Turnstile Time','Time');key=a&&b&&c?[a,b,c,g('WhereNameIN','Where Name IN','Location IN'),g('WhereNameOUT','Where Name OUT','Location OUT')].join('|'):'';}}
  if(k==='leaveTickets'){const a=g('Request No.','Request No','Request Number','Ticket No'),b=g('Requested For','Employee ID SAP','Employee ID','WD No','WorkDay No'),c=g('From Date','Start Date','Leave Start Date');key=a&&b&&c?[a,b,c,g('To Date','End Date','Leave End Date'),g('Leave Code','Leave Type','Type')].join('|'):'';}
  if(k==='taaTickets'){const a=g('Request No.','Request No','Request Number','Ticket No'),b=g('Adjustment #','Adjustment No','Adjustment Number'),c=g('Requested For','Employee ID SAP','Employee ID','WD No','WorkDay No');key=a&&(b||c)?[a,b,c].join('|'):'';}
@@ -4565,6 +4565,7 @@ async function v16SyncCycle(manual=false){
   if(!local||!local.raw){if(status.meta?.bootstrapped)local={version:1,raw:{},config:{},fileNames:{},breakNotes:{}};else throw new Error('Chưa có dữ liệu trên thiết bị hoặc Cloud. Admin cần nhập dữ liệu ban đầu.');}
   local.raw=local.raw||{};
   for(const ds of V16_DATASETS)if(!Array.isArray(local.raw[ds]))local.raw[ds]=[];
+  if(status.meta?.bootstrapped&&(isViewer||!legacy.exists))local.syncV16LegacyChecked=true;
   // Bootstrap một lần: nhập snapshot Cloud trước, sau đó mới nhập dữ liệu chỉ có trên máy.
   if(!status.meta?.bootstrapped && !isViewer){
    say('V16: đang chuyển dữ liệu Cloud cũ sang kho từng bản ghi…');
@@ -4601,6 +4602,7 @@ async function v16SyncCycle(manual=false){
   }
   if(isViewer&&!status.meta?.bootstrapped){
    if(legacy.exists){const view=mergePreserveBoth(local,legacy.state,legacy.updatedAt);await writeLocal(view);local=view;lastSyncResult.updatedLocal=true;}
+   local.syncV16LegacyChecked=true;await writeLocal(local);
    say('V16 đang chờ Admin chuyển dữ liệu lần đầu. Đang giữ chế độ chỉ xem.');
    lastSyncResult.ok=true;return lastSyncResult;
   }
