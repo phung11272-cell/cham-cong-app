@@ -4325,10 +4325,10 @@ function say(msg,bad=false){if(statusEl){statusEl.textContent=msg;statusEl.style
 function makeUI(){
  const fab=document.createElement('button');fab.id='ccSyncFab';fab.type='button';fab.textContent='☁ Cloud: tự động';
  panel=document.createElement('section');panel.id='ccSyncPanel';panel.hidden=true;
- panel.innerHTML='<h3>☁ Đồng bộ Cloud dùng chung</h3><p><b>Máy chủ:</b> Cloudflare · tự cấu hình</p><p><b>Dữ liệu:</b> Một kho chung cho Admin, User, Viewer và mọi thiết bị. Quyền tài khoản quyết định quyền xem/ghi.</p><div class="ccrow"><button id="ccSyncNow" type="button">Đồng bộ ngay</button><button id="ccSyncRecover" type="button" class="secondary" hidden>⬇ Khôi phục dữ liệu từ Cloud</button><button id="ccSyncClose" class="secondary" type="button">Đóng</button></div><div id="ccSyncStatus" role="status">Đang chờ đăng nhập để đồng bộ…</div><div id="ccSyncHint">Khi đăng nhập trên máy mới, dữ liệu Cloud sẽ tự tải về. Đồng bộ nền mỗi 30 giây. Dữ liệu xung đột sẽ được giữ nguyên để kiểm tra, không tự ghi đè.</div>';
+ panel.innerHTML='<h3>☁ Đồng bộ Cloud dùng chung</h3><p><b>Máy chủ:</b> Cloudflare · tự cấu hình</p><p><b>Dữ liệu:</b> Một kho chung cho Admin, User, Viewer và mọi thiết bị. Quyền tài khoản quyết định quyền xem/ghi.</p><div class="ccrow"><button id="ccSyncNow" type="button">Đồng bộ ngay</button><button id="ccSyncRecover" type="button" class="secondary" hidden>⬇ Khôi phục dữ liệu từ Cloud</button><button id="ccDeleteData" type="button" class="secondary" hidden>🗑 Xóa dữ liệu Cloud</button><button id="ccSyncClose" class="secondary" type="button">Đóng</button></div><div id="ccSyncStatus" role="status">Đang chờ đăng nhập để đồng bộ…</div><div id="ccSyncHint">Khi đăng nhập trên máy mới, dữ liệu Cloud sẽ tự tải về. Đồng bộ nền mỗi 30 giây. Dữ liệu xung đột sẽ được giữ nguyên để kiểm tra, không tự ghi đè. Xóa dữ liệu Cloud sẽ áp dụng trên tất cả thiết bị.</div>';
  const toolbar=document.querySelector('.topbar-actions');if(toolbar){toolbar.appendChild(fab);fab.className='btn btn-primary';}else document.body.appendChild(fab);
  document.body.appendChild(panel);statusEl=panel.querySelector('#ccSyncStatus');syncNowBtn=panel.querySelector('#ccSyncNow');
- fab.onclick=()=>panel.hidden=!panel.hidden;panel.querySelector('#ccSyncClose').onclick=()=>panel.hidden=true;syncNowBtn.onclick=()=>syncCycle(true);panel.querySelector('#ccSyncRecover').onclick=()=>recoverFromCloud();
+ fab.onclick=()=>panel.hidden=!panel.hidden;panel.querySelector('#ccSyncClose').onclick=()=>panel.hidden=true;syncNowBtn.onclick=()=>syncCycle(true);panel.querySelector('#ccSyncRecover').onclick=()=>recoverFromCloud();panel.querySelector('#ccDeleteData').onclick=()=>deleteCloudData();
 }
 function openDb(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||new Error('Không mở được IndexedDB'));});}
 async function readLocal(){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction(DB_STORE,'readonly'),r=tx.objectStore(DB_STORE).get(DB_KEY);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);});}
@@ -4357,6 +4357,30 @@ async function recoverFromCloud(){
  finally{busy=false;if(btn)btn.disabled=false;if(syncNowBtn)syncNowBtn.disabled=false;}
 }
 
+async function deleteCloudData(){
+ if(busy)return;
+ const account=JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null');
+ if(String(account?.role||'').toLowerCase()!=='admin'){say('Chỉ Admin mới được xóa dữ liệu Cloud.',true);return;}
+ const choice=window.prompt('CHỌN DỮ LIỆU CẦN XÓA TRÊN TẤT CẢ THIẾT BỊ:\\n1 = Danh sách nhân viên (Users)\\n2 = TimeAttend\\n3 = Turnstile\\n4 = LeaveTickets\\n5 = TAATickets\\n6 = TẤT CẢ 5 NHÓM DỮ LIỆU\\n\\nNhập số 1–6:');
+ if(choice===null)return;
+ const map={'1':['users','Danh sách nhân viên'],'2':['timeAttend','TimeAttend'],'3':['turnstile','Turnstile'],'4':['leaveTickets','LeaveTickets'],'5':['taaTickets','TAATickets'],'6':['all','TẤT CẢ 5 NHÓM DỮ LIỆU']};
+ const selected=map[String(choice).trim()];if(!selected){say('Lựa chọn không hợp lệ. Không có dữ liệu nào bị xóa.',true);return;}
+ const isAll=selected[0]==='all';
+ const phrase=isAll?'XOA TAT CA DU LIEU':'XOA DU LIEU';
+ const ok=window.confirm('CẢNH BÁO: XÓA '+selected[1].toUpperCase()+' TRÊN CLOUD VÀ TẤT CẢ THIẾT BỊ.\\n\\nDữ liệu sẽ bị ẩn khỏi ứng dụng và không tự khôi phục từ thiết bị cũ. Tài khoản đăng nhập, lịch sử xung đột và bản sao legacy vẫn được giữ nguyên.\\n\\nBạn có chắc chắn muốn tiếp tục?');
+ if(!ok)return;
+ const typed=window.prompt('Để xác nhận, nhập chính xác: '+phrase);
+ if(typed!==phrase){say('Xác nhận không khớp. Đã hủy thao tác xóa.',true);return;}
+ const btn=panel.querySelector('#ccDeleteData');if(btn)btn.disabled=true;
+ try{
+  say('Đang đánh dấu xóa dữ liệu trên Cloud…');
+  const result=await api('/api/records/delete','POST',{dataset:selected[0],confirmText:phrase});
+  say('Đã xóa '+Number(result.deleted||0).toLocaleString('vi-VN')+' bản ghi trên Cloud. Đang cập nhật thiết bị này…');
+  await syncCycle(true);
+  setTimeout(()=>window.location.reload(),1200);
+ }catch(e){say('Không xóa được dữ liệu Cloud: '+e.message,true);console.error('[ChamCong Cloud Delete]',e);}
+ finally{if(btn)btn.disabled=false;}
+}
 function rowKey(r,k){
  const g=(...ks)=>{for(const x of ks){const v=r&&r[x];if(v!==undefined&&v!==null&&String(v).trim()!=='')return String(v).trim().toLowerCase();}return '';};
  if(k==='users')return g('WD No.','WD No','WorkDay No','User','Employee ID SAP');
@@ -4525,6 +4549,7 @@ async function v16SyncCycle(manual=false){
   let local=await readLocal();
   const account=JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null');
   const isViewer=String(account?.role||'').toLowerCase()==='viewer';
+  const deleteBtn=panel&&panel.querySelector('#ccDeleteData');if(deleteBtn)deleteBtn.hidden=String(account?.role||'').toLowerCase()!=='admin';
   // Chỉ đọc snapshot cũ đúng một lần trong giai đoạn bootstrap; không tải/giải nén snapshot khổng lồ mỗi 30 giây.
   const legacy=status.meta?.bootstrapped?{exists:false,revision:0}:await readLegacySnapshot();
   if((!local||!local.raw)&&legacy.exists){local=legacy.state;await writeLocal(local);lastSyncResult.updatedLocal=true;}
