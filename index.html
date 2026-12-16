@@ -4560,7 +4560,7 @@ async function v16SyncCycle(manual=false){
   const isViewer=String(account?.role||'').toLowerCase()==='viewer';
   const deleteBtn=panel&&panel.querySelector('#ccDeleteData');if(deleteBtn)deleteBtn.hidden=String(account?.role||'').toLowerCase()!=='admin';
   // Chỉ đọc snapshot cũ đúng một lần trong giai đoạn bootstrap; không tải/giải nén snapshot khổng lồ mỗi 30 giây.
-  const legacy=status.meta?.bootstrapped?{exists:false,revision:0}:await readLegacySnapshot();
+  const legacy=local?.syncV16LegacyChecked?{exists:false,revision:0}:await readLegacySnapshot();
   if((!local||!local.raw)&&legacy.exists){local=legacy.state;await writeLocal(local);lastSyncResult.updatedLocal=true;}
   if(!local||!local.raw){if(status.meta?.bootstrapped)local={version:1,raw:{},config:{},fileNames:{},breakNotes:{}};else throw new Error('Chưa có dữ liệu trên thiết bị hoặc Cloud. Admin cần nhập dữ liệu ban đầu.');}
   local.raw=local.raw||{};
@@ -4579,8 +4579,26 @@ async function v16SyncCycle(manual=false){
    const archived=(local.syncConflictArchive||[]).filter(x=>x&&V16_DATASETS.includes(x.type)&&x.key&&x.row).map(x=>({dataset:x.type,key:x.key,record:x.row}));
    await v16Push(archived);
    await api('/api/records/bootstrap/complete','POST',{confirm:true});
+    local.syncV16LegacyChecked=true;
   }
   let remote=await v16PullAll();
+  // One-time reconciliation against the preserved legacy snapshot. This recovers rows skipped by earlier key rules without overwriting newer Cloud rows.
+  if(status.meta?.bootstrapped&&!isViewer&&legacy.exists&&legacy.state?.raw&&!local.syncV16LegacyChecked){
+   const missing=[],variants=[];
+   for(const ds of V16_DATASETS){
+    const remoteMap=new Map((remote[ds]||[]).map(x=>[x.key,x]));
+    for(const row of (legacy.state.raw[ds]||[])){
+     const key=rowKey(row,ds),current=remoteMap.get(key);
+     if(!current)missing.push({dataset:ds,key,record:row,updatedAt:legacy.updatedAt||legacy.state.savedAt||new Date().toISOString()});
+     else if(JSON.stringify(current.record)!==JSON.stringify(row))variants.push({dataset:ds,key,record:row});
+    }
+   }
+   if(missing.length||variants.length){
+    say('V16: đang đối chiếu kho cũ để khôi phục bản ghi còn thiếu ('+missing.length.toLocaleString('vi-VN')+')…');
+    await v16Push(missing);await v16Push(variants);remote=await v16PullAll();
+   }
+   local.syncV16LegacyChecked=true;
+  }
   if(isViewer&&!status.meta?.bootstrapped){
    if(legacy.exists){const view=mergePreserveBoth(local,legacy.state,legacy.updatedAt);await writeLocal(view);local=view;lastSyncResult.updatedLocal=true;}
    say('V16 đang chờ Admin chuyển dữ liệu lần đầu. Đang giữ chế độ chỉ xem.');
