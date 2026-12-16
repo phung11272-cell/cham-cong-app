@@ -4657,7 +4657,7 @@ function start(){
  setInterval(()=>syncCycle(false),30000);
  setInterval(async()=>{if(busy||!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143'))return;try{const p=await readLocal();if(!p)return;const j=JSON.stringify(p),fp=j.length+':'+j.slice(0,120)+':'+j.slice(-120);if(fp!==localFingerprint)await syncCycle(false);}catch(e){console.warn('[ChamCong local watch]',e);}},30000);
 }
-window.CHAMCONG_SYNC_AFTER_LOGIN=async()=>{await syncCycle(true);return lastSyncResult;};
+window.CHAMCONG_SYNC_AFTER_LOGIN=async()=>{for(let i=0;i<60&&busy;i++)await new Promise(r=>setTimeout(r,500));if(busy)throw new Error('Đồng bộ khác vẫn đang chạy. Vui lòng thử lại sau.');await syncCycle(true);return lastSyncResult;};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
@@ -4679,6 +4679,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .cc14source a{display:inline-block;margin-top:8px;background:#e0f2fe;color:#075985;text-decoration:none;padding:7px 10px;border-radius:8px;font-weight:700}
 .cc14status{margin-top:8px;font-size:12px;color:#64748b}
 #ccV14Import{margin-top:14px;width:100%;border:0;border-radius:10px;padding:12px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer}
+#ccV14CloudUpload{margin-top:9px;width:100%;border:0;border-radius:10px;padding:13px;background:#1d4ed8;color:#fff;font-weight:800;cursor:pointer}#ccV14CloudUpload:disabled{opacity:.6;cursor:wait}#ccV14CloudUpload[hidden]{display:none}
 #ccV14Close{float:right;border:0;background:#e2e8f0;border-radius:8px;padding:7px 10px;cursor:pointer}
 #ccV14Log{margin-top:12px;padding:10px;border-radius:10px;background:#f1f5f9;color:#334155;white-space:pre-wrap}
 @media(max-width:560px){.cc14grid{grid-template-columns:1fr}.topbar-actions #ccV14Fab,.topbar-actions #ccSyncFab{flex:1 1 auto;justify-content:center}}
@@ -4696,6 +4697,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    <div class="cc14source" data-source="taaTickets"><strong>4. HCMHR · Time Adjustment</strong><small>Xuất danh sách phiếu điều chỉnh giờ công.</small><a target="_blank" rel="noopener noreferrer" href="https://hcmhr.jblapps.com/eDB/TA/TATicketList.aspx">Mở Time Adjustment ↗</a><div class="cc14status">Chưa ghi nhận lần nhập</div></div>
   </div>
   <button id="ccV14Import" type="button">Chọn file đã xuất để nhập vào Chấm Công</button>
+  <button id="ccV14CloudUpload" type="button" hidden>☁️ Tải dữ liệu vừa cập nhật lên Cloud</button>
   <div id="ccV14Log" role="status">Sẵn sàng. Sau khi xuất file từ các trang nguồn, chọn tối đa 5 file cùng lúc.</div>
   <p><b>Giới hạn hiện tại:</b> Trình duyệt không được phép tự đọc tab khác hoặc tự tải dữ liệu từ website Jabil qua phiên đăng nhập. Vì vậy bản thử nghiệm này hỗ trợ mở nguồn và nhập file bằng thao tác người dùng. Tự động hoàn toàn cần API hoặc cơ chế tích hợp được Jabil phê duyệt.</p>
  </div>
@@ -4709,8 +4711,9 @@ let log={};
 try{log=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(_){log={};}
 function render(){document.querySelectorAll('#ccV14Card .cc14source').forEach(card=>{const k=card.dataset.source,v=log[k],node=card.querySelector('.cc14status');if(v)node.textContent='Nhập gần nhất: '+new Date(v.at).toLocaleString('vi-VN')+' · '+v.file;});}
 function say(t){const n=$('ccV14Log');if(n)n.textContent=t;}
-const toolbar=document.querySelector('.topbar-actions');const collectButton=$('ccV14Fab');function applyCollectorRole(){let signedUser=null;try{signedUser=JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null')}catch(_){}const role=String(signedUser?.role||'').toLowerCase();if(role==='viewer'){collectButton?.remove();$('ccV14Panel')?.remove();return;}if((role==='admin'||role==='user')&&collectButton&&!collectButton.isConnected){if(toolbar)toolbar.appendChild(collectButton);collectButton.style.background='#0f766e';collectButton.style.color='#fff';}}if(toolbar&&collectButton){collectButton.classList.add('btn');collectButton.style.background='#0f766e';collectButton.style.color='#fff';toolbar.appendChild(collectButton);}applyCollectorRole();setInterval(applyCollectorRole,500);
+const toolbar=document.querySelector('.topbar-actions');const collectButton=$('ccV14Fab');function applyCollectorRole(){let signedUser=null;try{signedUser=JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null')}catch(_){}const role=String(signedUser?.role||'').toLowerCase();if(role==='viewer'){collectButton?.remove();$('ccV14Panel')?.remove();$('ccV14CloudUpload')?.remove();return;}const cloudUpload=$('ccV14CloudUpload');if(cloudUpload)cloudUpload.hidden=!(role==='admin'||role==='user');if((role==='admin'||role==='user')&&collectButton&&!collectButton.isConnected){if(toolbar)toolbar.appendChild(collectButton);collectButton.style.background='#0f766e';collectButton.style.color='#fff';}}if(toolbar&&collectButton){collectButton.classList.add('btn');collectButton.style.background='#0f766e';collectButton.style.color='#fff';toolbar.appendChild(collectButton);}applyCollectorRole();setInterval(applyCollectorRole,500);
 collectButton?.addEventListener('click',()=>{$('ccV14Panel').classList.add('open');render();});
+$('ccV14CloudUpload')?.addEventListener('click',async()=>{const btn=$('ccV14CloudUpload');const role=String((()=>{try{return JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null')?.role||''}catch(_){return ''}})()).toLowerCase();if(!['admin','user'].includes(role)){say('Tài khoản hiện tại không có quyền tải dữ liệu lên Cloud.');return;}if(!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143')){say('Vui lòng đăng nhập trước khi tải dữ liệu lên Cloud.');return;}if(typeof window.CHAMCONG_SYNC_AFTER_LOGIN!=='function'){say('Chức năng đồng bộ Cloud chưa sẵn sàng. Vui lòng tải lại trang.');return;}btn.disabled=true;btn.textContent='⏳ Đang tải dữ liệu lên Cloud…';say('Đang kiểm tra và tải các bản ghi mới/cập nhật lên Cloud. Không đóng trang trong lúc đồng bộ.');try{const result=await window.CHAMCONG_SYNC_AFTER_LOGIN();if(!result?.ok)throw new Error(result?.error||'Đồng bộ chưa hoàn tất. Hãy thử lại sau.');say('✅ Đã tải dữ liệu lên Cloud thành công. Các thiết bị khác sẽ nhận dữ liệu mới trong lần đồng bộ tiếp theo.');btn.textContent='✅ Đã tải dữ liệu lên Cloud';}catch(e){say('❌ Tải lên Cloud thất bại: '+(e.message||e)+'\nDữ liệu trên máy vẫn được giữ nguyên; bạn có thể nhấn nút để thử lại.');btn.textContent='🔄 Thử tải lại lên Cloud';}finally{btn.disabled=false;}});
 $('ccV14Close')?.addEventListener('click',()=>$('ccV14Panel').classList.remove('open'));
 $('ccV14Panel')?.addEventListener('click',e=>{if(e.target===$('ccV14Panel'))$('ccV14Panel').classList.remove('open');});
 $('ccV14Import')?.addEventListener('click',()=>{const input=$('fileInput');if(!input){say('Không tìm thấy bộ nhập file hiện có của V13. Vui lòng tải lại trang và thử lại.');return;}input.click();});
