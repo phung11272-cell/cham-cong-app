@@ -1,10 +1,10 @@
 {
   "app": "ChamCong",
-  "latestVersion": "15.6",
+  "latestVersion": "15.7",
   "releaseDate": "2026-12-17",
   "notes": [
-    "V15.6: Hiển thị thanh tiến trình đồng bộ Cloud theo phần trăm.",
-    "Hiển thị thời gian lưu dữ liệu Cloud gần nhất từ máy chủ Cloudflare D1.",
-    "Thanh tiến trình theo dõi các giai đoạn tải lên, tải xuống và xác minh dữ liệu."
+    "V15.7: Admin có thể thay thế toàn bộ dữ liệu chấm công Cloud bằng dữ liệu đã lưu trên máy hiện tại.",
+    "Xóa dữ liệu V16 cũ, kho snapshot legacy và xung đột cũ; giữ nguyên tài khoản đăng nhập và lịch sử audit.",
+    "Tải lại từng bản ghi từ máy nguồn lên Cloud và xác minh số lượng trước khi hoàn tất."
   ]
 }
