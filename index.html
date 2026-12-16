@@ -4415,7 +4415,8 @@ async function api(path,method='GET',body=null){
  const data=await res.json().catch(()=>({error:'Máy chủ trả về phản hồi không hợp lệ.'}));
  if(!res.ok){const e=new Error(data.message||data.error||('HTTP '+res.status));e.status=res.status;throw e;}return data;
 }
-async function syncCycle(manual=false){
+
+async function legacySyncCycle(manual=false){
  lastSyncResult={ok:false,updatedLocal:false};
  if(!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143')){if(manual)say('Vui lòng đăng nhập trước khi đồng bộ.',true);return lastSyncResult;}
  if(busy)return lastSyncResult;
@@ -4462,6 +4463,120 @@ async function syncCycle(manual=false){
  finally{busy=false;if(syncNowBtn)syncNowBtn.disabled=false;}
  return lastSyncResult;
 }
+
+function v16Hash(value){
+ const x=JSON.stringify(value);let h1=0x811c9dc5,h2=0x9e3779b9;
+ for(let i=0;i<x.length;i++){const c=x.charCodeAt(i);h1=Math.imul(h1^c,0x01000193);h2=Math.imul(h2^c,0x85ebca6b);}
+ return (h1>>>0).toString(16).padStart(8,'0')+(h2>>>0).toString(16).padStart(8,'0');
+}
+const V16_DATASETS=['users','timeAttend','turnstile','leaveTickets','taaTickets'];
+async function v16PullAll(){
+ const all={};
+ for(const ds of V16_DATASETS){
+  const list=[];let offset=0,more=true;
+  while(more){const p=await api('/api/records?dataset='+encodeURIComponent(ds)+'&limit=1000&offset='+offset);list.push(...(p.records||[]));more=!!p.hasMore;offset+=1000;if(offset>200000)throw new Error('Dữ liệu quá lớn hoặc phân trang không kết thúc.');}
+  all[ds]=list;
+ }
+ return all;
+}
+async function v16Push(items){
+ for(let i=0;i<items.length;i+=250)await api('/api/records/batch','POST',{records:items.slice(i,i+250)});
+}
+function v16MakeItems(payload,stamp,onlyMissing=false){
+ const out=[];
+ for(const ds of V16_DATASETS)for(const row of (payload?.raw?.[ds]||[])){
+  const key=rowKey(row,ds);if(!key)continue;
+  const item={dataset:ds,key,record:row};
+  if(stamp)item.updatedAt=stamp;
+  out.push(item);
+ }
+ return out;
+}
+function v16RowsFromRecords(records){
+ const raw={};
+ for(const ds of V16_DATASETS)raw[ds]=(records[ds]||[]).filter(x=>!x.deletedAt).map(x=>x.record);
+ return raw;
+}
+async function v16SyncCycle(manual=false){
+ lastSyncResult={ok:false,updatedLocal:false};
+ if(!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143')){if(manual)say('Vui lòng đăng nhập trước khi đồng bộ.',true);return lastSyncResult;}
+ if(busy)return lastSyncResult;
+ busy=true;if(syncNowBtn)syncNowBtn.disabled=true;
+ try{
+  const status=await api('/api/records/status');
+  if(!status.migrationReady)throw new Error('Bảng V16 chưa sẵn sàng trên Worker. '+(status.migrationError||'Hãy kiểm tra migration D1 và triển khai Worker mới.'));
+  let local=await readLocal();
+  const account=JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null');
+  const isViewer=String(account?.role||'').toLowerCase()==='viewer';
+  const legacy=await api('/api/sync');
+  if((!local||!local.raw)&&legacy.exists){local=legacy.state;await writeLocal(local);lastSyncResult.updatedLocal=true;}
+  if(!local||!local.raw)throw new Error('Chưa có dữ liệu trên thiết bị hoặc Cloud. Admin cần nhập dữ liệu ban đầu.');
+  local.raw=local.raw||{};
+  for(const ds of V16_DATASETS)if(!Array.isArray(local.raw[ds]))local.raw[ds]=[];
+  // Bootstrap một lần: nhập snapshot Cloud trước, sau đó mới nhập dữ liệu chỉ có trên máy.
+  if(!status.meta?.bootstrapped && Number(status.recordCount||0)===0 && !isViewer){
+   say('V16: đang chuyển dữ liệu Cloud cũ sang kho từng bản ghi…');
+   if(legacy.exists&&legacy.state?.raw){
+    const cloudItems=v16MakeItems(legacy.state,legacy.updatedAt||legacy.state.savedAt);
+    for(let i=0;i<cloudItems.length;i+=250)await v16Push(cloudItems.slice(i,i+250));
+    local=mergePreserveBoth(local,legacy.state,legacy.updatedAt);
+   }
+   const localItems=v16MakeItems(local,null);
+   for(let i=0;i<localItems.length;i+=250)await v16Push(localItems.slice(i,i+250));
+   // Đưa cả các phiên bản local đã được lưu trong archive vào bảng xung đột.
+   const archived=(local.syncConflictArchive||[]).filter(x=>x&&V16_DATASETS.includes(x.type)&&x.key&&x.row).map(x=>({dataset:x.type,key:x.key,record:x.row}));
+   for(let i=0;i<archived.length;i+=250)await v16Push(archived.slice(i,i+250));
+   await api('/api/records/bootstrap/complete','POST',{confirm:true});
+  }
+  let remote=await v16PullAll();
+  if(isViewer&&Number(status.recordCount||0)===0&&!status.meta?.bootstrapped){
+   if(legacy.exists){const view=mergePreserveBoth(local,legacy.state,legacy.updatedAt);await writeLocal(view);local=view;lastSyncResult.updatedLocal=true;}
+   say('V16 đang chờ Admin chuyển dữ liệu lần đầu. Đang giữ chế độ chỉ xem.');
+   lastSyncResult.ok=true;return lastSyncResult;
+  }
+  const base=local.syncV16Base||{},push=[],archive=Array.isArray(local.syncConflictArchive)?local.syncConflictArchive.slice():[];
+  for(const ds of V16_DATASETS){
+   const rm=new Map((remote[ds]||[]).map(x=>[x.key,x]));
+   const bm=base[ds]||{};
+   for(const row of local.raw[ds]||[]){
+    const key=rowKey(row,ds);if(!key)continue;
+    const cloud=rm.get(key);
+    if(!cloud){push.push({dataset:ds,key,record:row,updatedAt:new Date().toISOString()});continue;}
+    if(JSON.stringify(row)===JSON.stringify(cloud.record))continue;
+    const old=bm[key],localChanged=!!old&&v16Hash(row)!==old.h,cloudChanged=!!old&&Number(cloud.version)!==Number(old.v);
+    if(localChanged&&!cloudChanged){
+     push.push({dataset:ds,key,record:row,updatedAt:new Date().toISOString()});
+    }else if(localChanged&&cloudChanged){
+     push.push({dataset:ds,key,record:row});
+     if(!archive.some(x=>x.type===ds&&x.key===key&&JSON.stringify(x.row)===JSON.stringify(row)))archive.push({type:ds,key,row,source:'v16-concurrent-local',savedAt:new Date().toISOString()});
+    }else{
+     if(!archive.some(x=>x.type===ds&&x.key===key&&JSON.stringify(x.row)===JSON.stringify(row)))archive.push({type:ds,key,row,source:'v16-cloud-wins',savedAt:new Date().toISOString()});
+    }
+   }
+  }
+  if(!isViewer&&push.length){
+   say('V16: đang đồng bộ '+push.length.toLocaleString('vi-VN')+' thay đổi…');
+   await v16Push(push);
+   remote=await v16PullAll();
+  }
+  const nextRaw=v16RowsFromRecords(remote),nextBase={};
+  for(const ds of V16_DATASETS){
+   nextBase[ds]={};
+   for(const x of remote[ds]||[])if(!x.deletedAt)nextBase[ds][x.key]={v:Number(x.version)||1,h:v16Hash(x.record)};
+  }
+  const merged={...local,version:1,savedAt:new Date().toISOString(),raw:nextRaw,syncV16Base:nextBase,syncConflictArchive:archive};
+  await writeLocal(merged);localFingerprint='';
+  localFingerprint=(()=>{const j=JSON.stringify(merged);return j.length+':'+j.slice(0,120)+':'+j.slice(-120);})();
+  lastSyncResult={ok:true,updatedLocal:true};
+  say('V16 đồng bộ thành công · '+Object.values(nextRaw).reduce((n,a)=>n+a.length,0).toLocaleString('vi-VN')+' bản ghi · '+new Date().toLocaleTimeString('vi-VN'));
+ }catch(e){
+  lastSyncResult={ok:false,updatedLocal:lastSyncResult.updatedLocal,error:e.message};
+  say('Đồng bộ V16 chưa thành công: '+e.message,true);console.warn('[ChamCong V16 Sync]',e);
+ }finally{busy=false;if(syncNowBtn)syncNowBtn.disabled=false;}
+ return lastSyncResult;
+}
+async function syncCycle(manual=false){return v16SyncCycle(manual);}
+
 function start(){
  makeUI();say('Cloud dùng chung đã cấu hình tự động. Đang chờ đăng nhập…');
  setTimeout(()=>syncCycle(true),2200);
