@@ -4495,7 +4495,12 @@ async function v16PullAll(){
  return all;
 }
 async function v16Push(items){
- for(let i=0;i<items.length;i+=250)await api('/api/records/batch','POST',{records:items.slice(i,i+250)});
+ // Giữ mỗi request nhỏ để tránh Worker vượt CPU khi xử lý snapshot lớn.
+ const batchSize=20;
+ for(let i=0;i<items.length;i+=batchSize){
+  await api('/api/records/batch','POST',{records:items.slice(i,i+batchSize)});
+  if(i+batchSize<items.length)await new Promise(resolve=>setTimeout(resolve,40));
+ }
 }
 function v16MakeItems(payload,stamp,onlyMissing=false){
  const out=[];
