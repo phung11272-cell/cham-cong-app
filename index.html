@@ -4423,6 +4423,13 @@ async function api(path,method='GET',body=null){
  const data=await res.json().catch(()=>({error:'Máy chủ trả về phản hồi không hợp lệ.'}));
  if(!res.ok){const e=new Error(data.message||data.error||('HTTP '+res.status));e.status=res.status;throw e;}return data;
 }
+async function readLegacySnapshot(){
+ const d=await api('/api/sync?raw=1');if(!d.exists)return d;
+ let state;const p=String(d.payload||'');
+ if(p.startsWith('gz1:')){const bin=atob(p.slice(4)),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);if(!('DecompressionStream'in window))throw new Error('Trình duyệt chưa hỗ trợ giải nén dữ liệu Cloud.');const txt=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();state=JSON.parse(txt);}
+ else state=JSON.parse(p);
+ return {...d,state};
+}
 
 async function legacySyncCycle(manual=false){
  lastSyncResult={ok:false,updatedLocal:false};
@@ -4516,9 +4523,10 @@ async function v16SyncCycle(manual=false){
   let local=await readLocal();
   const account=JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null');
   const isViewer=String(account?.role||'').toLowerCase()==='viewer';
-  const legacy=await api('/api/sync');
+  // Chỉ đọc snapshot cũ đúng một lần trong giai đoạn bootstrap; không tải/giải nén snapshot khổng lồ mỗi 30 giây.
+  const legacy=status.meta?.bootstrapped?{exists:false,revision:0}:await readLegacySnapshot();
   if((!local||!local.raw)&&legacy.exists){local=legacy.state;await writeLocal(local);lastSyncResult.updatedLocal=true;}
-  if(!local||!local.raw)throw new Error('Chưa có dữ liệu trên thiết bị hoặc Cloud. Admin cần nhập dữ liệu ban đầu.');
+  if(!local||!local.raw){if(status.meta?.bootstrapped)local={version:1,raw:{},config:{},fileNames:{},breakNotes:{}};else throw new Error('Chưa có dữ liệu trên thiết bị hoặc Cloud. Admin cần nhập dữ liệu ban đầu.');}
   local.raw=local.raw||{};
   for(const ds of V16_DATASETS)if(!Array.isArray(local.raw[ds]))local.raw[ds]=[];
   // Bootstrap một lần: nhập snapshot Cloud trước, sau đó mới nhập dữ liệu chỉ có trên máy.
