@@ -1,10 +1,10 @@
 {
   "app": "ChamCong",
-  "latestVersion": "15.4",
+  "latestVersion": "15.5",
   "releaseDate": "2026-12-17",
   "notes": [
-    "V15.4: Thêm nút tải dữ liệu vừa nhập/cập nhật lên Cloud ngay trong Trung tâm thu thập dữ liệu.",
-    "Dùng cơ chế đồng bộ V16 theo từng bản ghi hiện có; giữ dữ liệu cũ và xử lý xung đột theo cơ chế hiện tại.",
-    "Sau khi tải lên thành công, các thiết bị khác tự nhận dữ liệu trong chu kỳ đồng bộ nền."
+    "V15.5: Sửa lỗi nhập file xong đồng bộ Cloud vẫn lấy dữ liệu cũ.",
+    "Tự lưu dữ liệu vừa nhập vào IndexedDB trước khi cho phép tải lên Cloud.",
+    "Nút tải Cloud kiểm tra lưu cục bộ thành công trước khi chạy đồng bộ V16."
   ]
 }
