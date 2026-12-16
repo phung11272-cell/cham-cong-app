@@ -1,11 +1,10 @@
 {
   "app": "ChamCong",
-  "latestVersion": "15.3",
-  "releaseDate": "2026-12-16",
+  "latestVersion": "15.4",
+  "releaseDate": "2026-12-17",
   "notes": [
-    "V15.3: Tự cấu hình Worker Cloudflare; không cần nhập Worker URL hoặc mã đồng bộ trên từng thiết bị.",
-    "Một kho dữ liệu Cloud dùng chung cho Admin, User và Viewer; đăng nhập máy mới tự tải dữ liệu Cloud về.",
-    "Đồng bộ nền mỗi 30 giây; Viewer chỉ đọc, Admin/User được ghi theo quyền.",
-    "Giữ cơ chế phát hiện xung đột và không tự ghi đè dữ liệu không rõ phiên bản."
+    "V15.4: Thêm nút tải dữ liệu vừa nhập/cập nhật lên Cloud ngay trong Trung tâm thu thập dữ liệu.",
+    "Dùng cơ chế đồng bộ V16 theo từng bản ghi hiện có; giữ dữ liệu cũ và xử lý xung đột theo cơ chế hiện tại.",
+    "Sau khi tải lên thành công, các thiết bị khác tự nhận dữ liệu trong chu kỳ đồng bộ nền."
   ]
 }
