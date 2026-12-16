@@ -2485,6 +2485,12 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     try {
       setSaveStatus('Đang lưu...', 'saving');
       const db = await openDatabase();
+      const priorPayload = await new Promise(resolve => {
+        const tx = db.transaction(DB_STORE, 'readonly');
+        const req = tx.objectStore(DB_STORE).get(DB_KEY);
+        req.onsuccess = () => resolve(req.result || {});
+        req.onerror = () => resolve({});
+      });
       const payload = {
         version: 1,
         savedAt: new Date().toISOString(),
@@ -2492,6 +2498,8 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
         config: state.config,
         fileNames: state.fileNames,
         breakNotes: state.breakNotes,
+        syncV16Base: priorPayload.syncV16Base || {},
+        syncConflictArchive: priorPayload.syncConflictArchive || [],
       };
       await new Promise((resolve, reject) => {
         const tx = db.transaction(DB_STORE, 'readwrite');
