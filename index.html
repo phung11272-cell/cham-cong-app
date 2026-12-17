@@ -4390,7 +4390,7 @@ async function replaceCloudFromThisDevice(){
   for(const ds of V16_DATASETS){nextBase[ds]={};for(const x of remote[ds]||[])if(!x.deletedAt)nextBase[ds][x.key]={v:Number(x.version)||1,h:v16Hash(x.record)};}
   const merged={...fresh,version:1,savedAt:new Date().toISOString(),raw:nextRaw,syncV16Base:nextBase,syncConflictArchive:[],syncV16LegacyChecked:true};
   await writeLocal(merged);localFingerprint='';
-  const finalStatus=await api('/api/records/status');if(finalStatus.meta?.updated_at)rememberCloudSavedAt(finalStatus.meta.updated_at);
+  const finalStatus=await api('/api/records/status?light=1');if(finalStatus.meta?.updated_at)rememberCloudSavedAt(finalStatus.meta.updated_at);
   setSyncProgress(100,'Đã thay thế Cloud và xác minh xong');
   const actual=Object.values(nextRaw).reduce((n,a)=>n+a.length,0);
   say('✅ Đã thay thế Cloud thành công. Data cũ đã xóa; đã tải và xác minh '+actual.toLocaleString('vi-VN')+' bản ghi mới. Tài khoản và lịch sử audit vẫn được giữ. Các máy khác sẽ nhận bộ dữ liệu mới ở lần đồng bộ tiếp theo.');
@@ -4601,10 +4601,22 @@ async function v16SyncCycle(manual=false){
  if(busy)return lastSyncResult;
  busy=true;if(syncNowBtn)syncNowBtn.disabled=true;setSyncProgress(2,'Đang kết nối Cloud…');
  try{
-  const status=await api('/api/records/status');if(status.meta?.updated_at)rememberCloudSavedAt(status.meta.updated_at);else{try{setCloudSavedAt(localStorage.getItem('CHAMCONG_V16_CLOUD_SAVED_AT'));}catch(_){}}
+  const cloudStampBefore=localStorage.getItem('CHAMCONG_V16_CLOUD_SAVED_AT')||'';
+  const status=await api('/api/records/status?light=1?light=1');if(status.meta?.updated_at)rememberCloudSavedAt(status.meta.updated_at);else{try{setCloudSavedAt(cloudStampBefore);}catch(_){}}
   setSyncProgress(8,'Đã kết nối Cloud, kiểm tra dữ liệu…');
   if(!status.migrationReady)throw new Error('Bảng V16 chưa sẵn sàng trên Worker. '+(status.migrationError||'Hãy kiểm tra migration D1 và triển khai Worker mới.'));
   let local=await readLocal();
+  // Fast path: when both the local snapshot and Cloud revision are unchanged,
+  // skip all five full dataset downloads and avoid sending a no-op sync batch.
+  if(local&&local.raw&&localFingerprint&&status.meta?.updated_at&&cloudStampBefore===status.meta.updated_at){
+   const localJson=JSON.stringify(local),localFp=localJson.length+':'+localJson.slice(0,120)+':'+localJson.slice(-120);
+   if(localFp===localFingerprint){
+    setSyncProgress(100,'Dữ liệu thiết bị và Cloud không thay đổi');
+    lastSyncResult={ok:true,updatedLocal:false,skipped:true};
+    if(manual)say('Đã kiểm tra Cloud. Dữ liệu thiết bị và Cloud không có thay đổi mới.');
+    return lastSyncResult;
+   }
+  }
   const account=JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null');
   const isViewer=String(account?.role||'').toLowerCase()==='viewer';
   const deleteBtn=panel&&panel.querySelector('#ccDeleteData');if(deleteBtn)deleteBtn.hidden=String(account?.role||'').toLowerCase()!=='admin';const replaceBtn=panel&&panel.querySelector('#ccReplaceCloud');if(replaceBtn)replaceBtn.hidden=String(account?.role||'').toLowerCase()!=='admin';
@@ -4691,7 +4703,7 @@ async function v16SyncCycle(manual=false){
   lastSyncResult={ok:true,updatedLocal:true};
   const diag=v16Diagnose(merged),fallbackTotal=Object.values(diag).reduce((n,x)=>n+x.fallbackKeys,0),dupTotal=Object.values(diag).reduce((n,x)=>n+x.duplicateKeys,0);
    const countText=V16_DATASETS.map(ds=>ds+': '+nextRaw[ds].length.toLocaleString('vi-VN')).join(' · ');
-   const finalStatus=await api('/api/records/status');if(finalStatus.meta?.updated_at)rememberCloudSavedAt(finalStatus.meta.updated_at);setSyncProgress(100,'Đã lưu và xác minh trên Cloud');
+   const finalStatus=await api('/api/records/status?light=1');if(finalStatus.meta?.updated_at)rememberCloudSavedAt(finalStatus.meta.updated_at);setSyncProgress(100,'Đã lưu và xác minh trên Cloud');
    say('V16 đồng bộ thành công · '+Object.values(nextRaw).reduce((n,a)=>n+a.length,0).toLocaleString('vi-VN')+' bản ghi. '+countText+'. Khóa dự phòng: '+fallbackTotal+' · Khóa trùng: '+dupTotal+'. '+new Date().toLocaleTimeString('vi-VN'));
  }catch(e){
   lastSyncResult={ok:false,updatedLocal:lastSyncResult.updatedLocal,error:e.message};
