@@ -812,9 +812,7 @@ body {
 <div class="topbar-actions">
 <button class="btn btn-outline" id="btnOpenSummary">📊 Tổng hợp toàn bộ</button>
 <button class="btn btn-outline" id="btnOpenGuide">📘 Hướng dẫn lấy 4 file</button>
-<button class="btn btn-secondary" id="btnUserList">
-          🔒 Quản lý danh sách User
-        </button>
+<button class="btn btn-secondary" id="btnUserList">👥 Quản lý nhân viên</button>
 <button class="btn btn-success" id="btnSaveData">💾 Lưu dữ liệu</button>
 <button class="btn btn-outline" id="btnBackupData">⬇ Sao lưu</button>
 <button class="btn btn-outline" id="btnRestoreData">⬆ Khôi phục</button>
@@ -876,6 +874,7 @@ body {
 </div>
 </div>
 <div class="summary-kpis" id="summaryKpis"></div>
+<section class="summary-card" style="margin:0 0 14px"><div class="summary-head" style="margin-bottom:12px"><div><h3>⏱️ Tỷ lệ thời gian làm việc</h3><div class="sub">Ca DAY 07:00–19:00 · NIGHT 19:00–07:00 hôm sau; trừ giải lao trong khung ca.</div></div><div style="text-align:right"><strong id="summaryWorkOverall" style="font-size:26px;color:var(--success)">0%</strong><div class="sub" id="summaryWorkMeta">Chưa có dữ liệu</div></div></div><div class="summary-table-wrap"><table class="summary-table" style="min-width:760px"><thead><tr><th>WD No</th><th>Họ tên</th><th>Ca đủ dữ liệu</th><th>Thời gian chuẩn</th><th>Giải lao</th><th>Làm thực tế</th><th>Tỷ lệ làm việc</th></tr></thead><tbody id="summaryWorkTimeBody"></tbody></table></div></section>
 <div class="summary-grid">
 <div class="summary-card"><h3>🏆 TOP 10 đi làm nhiều nhất</h3><div class="sub">Số ca có chấm công thực tế</div><div class="summary-bars" id="summaryTopWork"></div></div>
 <div class="summary-card"><h3>🌴 TOP 10 nghỉ phép nhiều nhất</h3><div class="sub">Chỉ tính ticket nghỉ phép đã Approved</div><div class="summary-bars" id="summaryTopLeave"></div></div>
@@ -1094,20 +1093,13 @@ body {
 <div class="modal-dialog modal-wide">
 <div class="modal-header">
 <div>
-<h2 id="userModalTitle">Danh Sách Quản Lý &amp; Nhân Sự (User) — So Sánh Data</h2>
+<h2 id="userModalTitle">👥 Danh sách nhân viên — So sánh dữ liệu</h2>
 <p class="modal-subtitle" id="userModalSubtitle"></p>
 </div>
 <button aria-label="Đóng" class="btn-icon" id="btnCloseUserModal">✕</button>
 </div>
 <div class="modal-body">
-<div class="pw-bar">
-<span class="emp-meta">🔓 Đã mở khóa quản lý danh sách &amp; cài đặt</span>
-<div style="display:flex;gap:6px;align-items:center;">
-<input id="newPasswordInput" placeholder="Mật khẩu mới..." style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;width:140px;" type="password"/>
-<button class="btn btn-secondary btn-sm" id="btnChangePw" type="button">Đổi mật khẩu</button>
-</div>
-</div>
-<div class="config-card" style="margin-bottom:14px;">
+<div data-role="admin-only" class="config-card" style="margin-bottom:14px;">
 <h3>Cài đặt định mức &amp; bộ lọc quẹt thẻ</h3>
 <div class="config-grid-inline">
 <div class="config-row">
@@ -1159,25 +1151,6 @@ body {
 <button class="btn btn-secondary btn-sm hidden" id="btnCancelEditUser" type="button">Hủy sửa</button>
 </form>
 <div id="userCompareBody"></div>
-</div>
-</div>
-</div>
-<!-- Password Prompt Modal -->
-<div aria-labelledby="pwModalTitle" aria-modal="true" class="modal-backdrop hidden" id="passwordModal" role="dialog">
-<div class="modal-dialog" style="max-width:400px;">
-<div class="modal-header">
-<div>
-<h2 id="pwModalTitle">🔒 Nhập mật khẩu quản lý</h2>
-<p class="modal-subtitle">Mật khẩu mặc định: <code>123456</code></p>
-</div>
-<button aria-label="Đóng" class="btn-icon" id="btnClosePwModal">✕</button>
-</div>
-<div class="modal-body">
-<form id="passwordForm" style="display:flex;flex-direction:column;gap:10px;">
-<input id="pwInput" placeholder="Nhập mật khẩu..." required="" style="padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;" type="password"/>
-<div class="emp-meta" id="pwError" style="color:var(--danger);font-weight:600;"></div>
-<button class="btn btn-primary" type="submit">Mở khóa danh sách</button>
-</form>
 </div>
 </div>
 </div>
@@ -2343,11 +2316,6 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     detailSortOrder: 'desc',
   };
 
-  const PW_STORAGE_KEY = 'chamcong_admin_pw';
-  function getAdminPassword() {
-    return localStorage.getItem(PW_STORAGE_KEY) || '123456';
-  }
-
   // DOM Elements
   const el = {
     uploadPanel: document.getElementById('uploadPanel'),
@@ -2434,13 +2402,6 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     newUserSupervisor: document.getElementById('newUserSupervisor'),
     supervisorSuggestions: document.getElementById('supervisorSuggestions'),
     userCompareBody: document.getElementById('userCompareBody'),
-    newPasswordInput: document.getElementById('newPasswordInput'),
-    btnChangePw: document.getElementById('btnChangePw'),
-    passwordModal: document.getElementById('passwordModal'),
-    passwordForm: document.getElementById('passwordForm'),
-    pwInput: document.getElementById('pwInput'),
-    pwError: document.getElementById('pwError'),
-    btnClosePwModal: document.getElementById('btnClosePwModal'),
     rangeButtons: Array.from(document.querySelectorAll('.pill-btn[data-range]')),
   };
 
@@ -3985,43 +3946,16 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
   });
 
   el.btnUserList.addEventListener('click', () => {
-    let accountRole = ''; try { accountRole = JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143') || 'null')?.role || ''; } catch (_) {}
-    if (accountRole === 'user') state.isAdminUnlocked = true;
-    if (state.isAdminUnlocked) {
-      renderUserListModal();
-      el.userListModal.classList.remove('hidden');
-    } else {
-      el.pwError.textContent = '';
-      el.pwInput.value = '';
-      el.passwordModal.classList.remove('hidden');
-      setTimeout(() => el.pwInput.focus(), 50);
-    }
-  });
-  el.btnClosePwModal.addEventListener('click', () => el.passwordModal.classList.add('hidden'));
-  el.passwordModal.addEventListener('click', (e) => {
-    if (e.target === el.passwordModal) el.passwordModal.classList.add('hidden');
-  });
-  el.passwordForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (el.pwInput.value === getAdminPassword()) {
-      state.isAdminUnlocked = true;
-      el.passwordModal.classList.add('hidden');
-      renderUserListModal();
-      el.userListModal.classList.remove('hidden');
-    } else {
-      el.pwError.textContent = 'Mật khẩu không đúng. Vui lòng thử lại.';
-      el.pwInput.select();
-    }
-  });
-  el.btnChangePw.addEventListener('click', () => {
-    const nextPw = el.newPasswordInput.value.trim();
-    if (nextPw.length < 3) {
-      alert('Mật khẩu mới cần ít nhất 3 ký tự.');
+    let accountRole = '';
+    try { accountRole = String(JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143') || 'null')?.role || '').toLowerCase(); } catch (_) {}
+    if (!['admin','user'].includes(accountRole)) {
+      alert('Tài khoản hiện tại không có quyền quản lý danh sách nhân viên.');
       return;
     }
-    localStorage.setItem(PW_STORAGE_KEY, nextPw);
-    el.newPasswordInput.value = '';
-    alert('Đã đổi mật khẩu thành công!');
+    state.isAdminUnlocked = true;
+    el.userListModal.querySelectorAll('[data-role="admin-only"]').forEach(node => { node.hidden = accountRole !== 'admin'; });
+    renderUserListModal();
+    el.userListModal.classList.remove('hidden');
   });
   function resetUserEditor() {
     el.addUserForm.reset();
@@ -4310,7 +4244,6 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     if (e.key === 'Escape') {
       el.detailModal.classList.add('hidden');
       el.userListModal.classList.add('hidden');
-      el.passwordModal.classList.add('hidden');
     }
   });
 
@@ -4888,7 +4821,7 @@ render();
 #ccV149Badge{display:inline-block;padding:3px 8px;border-radius:99px;background:#dcfce7;color:#166534;font-size:12px;font-weight:700}
 #ccV149Badge.update{background:#fef3c7;color:#92400e}
 </style>
-<button id="ccV149Btn" type="button" title="Kiểm tra phiên bản">V15.1 · Kiểm tra cập nhật</button>
+<button id="ccV149Btn" type="button" title="Kiểm tra phiên bản">V15.9 · Kiểm tra cập nhật</button>
 <section id="ccV149Panel" hidden role="dialog" aria-label="Thông tin phiên bản">
 <h3>🔄 Cập nhật Chấm Công</h3>
 <div id="ccV149State">Đang kiểm tra phiên bản…</div>
@@ -4899,7 +4832,7 @@ render();
 </section>
 <script id="ccV149VersionChecker">
 (()=>{'use strict';
-const CURRENT='15.8',MANIFEST='./version.json',KEY='CHAMCONG_LAST_NOTIFIED_VERSION';
+const CURRENT='15.9',MANIFEST='./version.json',KEY='CHAMCONG_LAST_NOTIFIED_VERSION';
 const $=id=>document.getElementById(id);
 let latest=CURRENT,manifest=null,checking=false;
 const toolbar=document.querySelector('.topbar-actions'),btn=$('ccV149Btn'),panel=$('ccV149Panel');
