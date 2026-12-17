@@ -4559,8 +4559,18 @@ const V16_DATASETS=['users','timeAttend','turnstile','leaveTickets','taaTickets'
 async function v16PullAll(onProgress){
  const all={};let completed=0;
  for(const ds of V16_DATASETS){
-  const list=[];let offset=0,more=true;
-  while(more){const p=await api('/api/records?dataset='+encodeURIComponent(ds)+'&limit=1000&offset='+offset);list.push(...(p.records||[]));more=!!p.hasMore;offset+=1000;if(offset>200000)throw new Error('Dữ liệu quá lớn hoặc phân trang không kết thúc.');}
+  const list=[];let cursor=null,more=true,pages=0;
+  while(more){
+   const query=new URLSearchParams({dataset:ds,limit:'1000'});
+   if(cursor!==null)query.set('cursor',cursor);
+   const p=await api('/api/records?'+query.toString());
+   const records=p.records||[];list.push(...records);more=!!p.hasMore;
+   if(more){
+    if(!p.nextCursor||p.nextCursor===cursor)throw new Error('Phân trang cursor không tiến triển ở dataset '+ds+'.');
+    cursor=p.nextCursor;
+   }
+   if(++pages>2000)throw new Error('Dữ liệu quá lớn hoặc phân trang không kết thúc.');
+  }
   all[ds]=list;completed++;if(onProgress)onProgress(completed/V16_DATASETS.length,ds,list.length);
  }
  return all;
