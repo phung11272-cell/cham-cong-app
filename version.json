@@ -1,8 +1,10 @@
 {
   "app": "ChamCong",
-  "latestVersion": "15.10",
+  "latestVersion": "15.11",
   "releaseDate": "2026-12-17",
   "notes": [
+    "V15.11: Không ghi audit log cho lô đồng bộ không có thay đổi; cập nhật dấu thời gian Cloud khi Admin xóa dữ liệu để các thiết bị nhận được thay đổi.",
+    "V15.11: Đồng bộ nhanh — bỏ qua tải lại 5 bộ dữ liệu khi dữ liệu thiết bị và Cloud không đổi; trạng thái đồng bộ nhẹ không quét COUNT toàn bảng.",
     "V15.10: Mở bảng thống kê nhân sự theo Reg Work Shift cho mọi vai trò chỉ xem.",
     "Đưa Làm thực tế / Tỷ lệ trong ca ra trực tiếp từng dòng trên bảng Dashboard; bỏ bảng tỷ lệ riêng bị trùng.",
     "Tính trọn khoảng Scan In → Scan Out, bao gồm OT; chỉ trừ thời gian giải lao nằm trong khoảng có mặt.",
