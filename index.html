@@ -874,7 +874,7 @@ body {
 </div>
 </div>
 <div class="summary-kpis" id="summaryKpis"></div>
-<section class="summary-card" style="margin:0 0 14px"><div class="summary-head" style="margin-bottom:12px"><div><h3>⏱️ Tỷ lệ thời gian làm việc</h3><div class="sub">Ca DAY 07:00–19:00 · NIGHT 19:00–07:00 hôm sau; trừ giải lao trong khung ca.</div></div><div style="text-align:right"><strong id="summaryWorkOverall" style="font-size:26px;color:var(--success)">0%</strong><div class="sub" id="summaryWorkMeta">Chưa có dữ liệu</div></div></div><div class="summary-table-wrap"><table class="summary-table" style="min-width:760px"><thead><tr><th>WD No</th><th>Họ tên</th><th>Ca đủ dữ liệu</th><th>Thời gian chuẩn</th><th>Giải lao</th><th>Làm thực tế</th><th>Tỷ lệ làm việc</th></tr></thead><tbody id="summaryWorkTimeBody"></tbody></table></div></section>
+<section class="summary-card" style="margin:0 0 14px"><div class="summary-head" style="margin-bottom:12px"><div><h3>⏱️ Tỷ lệ thời gian làm việc</h3><div class="sub">Làm thực tế = thời gian có mặt − toàn bộ giải lao; tỷ lệ so với thời gian có mặt thực tế, không trừ định mức cố định.</div></div><div style="text-align:right"><strong id="summaryWorkOverall" style="font-size:26px;color:var(--success)">0%</strong><div class="sub" id="summaryWorkMeta">Chưa có dữ liệu</div></div></div><div class="summary-table-wrap"><table class="summary-table" style="min-width:760px"><thead><tr><th>WD No</th><th>Họ tên</th><th>Ca đủ dữ liệu</th><th>Thời gian chuẩn</th><th>Giải lao</th><th>Làm thực tế</th><th>Tỷ lệ làm việc</th></tr></thead><tbody id="summaryWorkTimeBody"></tbody></table></div></section>
 <div class="summary-grid">
 <div class="summary-card"><h3>🏆 TOP 10 đi làm nhiều nhất</h3><div class="sub">Số ca có chấm công thực tế</div><div class="summary-bars" id="summaryTopWork"></div></div>
 <div class="summary-card"><h3>🌴 TOP 10 nghỉ phép nhiều nhất</h3><div class="sub">Chỉ tính ticket nghỉ phép đã Approved</div><div class="summary-bars" id="summaryTopLeave"></div></div>
@@ -941,7 +941,7 @@ body {
 </div>
 </section>
 <!-- Shift headcount summary -->
-<section aria-labelledby="shiftSummaryTitle" class="shift-summary-card">
+<section aria-labelledby="shiftSummaryTitle" class="shift-summary-card" data-role="all-view">
 <div class="shift-summary-head">
 <div>
 <h2 id="shiftSummaryTitle">👥 Thống kê nhân sự theo ca làm việc</h2>
@@ -963,13 +963,13 @@ body {
   <div style="overflow-x:auto">
     <table class="data-table" style="width:100%;min-width:850px">
       <thead><tr>
-        <th>Nhân viên</th><th>WD No</th><th>Số ca</th><th>Thời gian ca</th>
+        <th>Nhân viên</th><th>WD No</th><th>Số ca</th><th>Thời gian có mặt</th>
         <th>Giải lao</th><th>Làm thực tế</th><th>Tỷ lệ làm việc</th>
       </tr></thead>
       <tbody id="workTimeBody"><tr><td colspan="7" class="emp-meta">Chưa có dữ liệu</td></tr></tbody>
     </table>
   </div>
-  <p class="emp-meta" id="workTimeNote" style="margin:10px 0 0">Chỉ tính ca có đủ Scan In và Scan Out; thời gian được giới hạn trong khung 12 giờ của ca.</p>
+  <p class="emp-meta" id="workTimeNote" style="margin:10px 0 0">Làm thực tế = thời gian có mặt (Scan In → Scan Out) − toàn bộ giải lao ghi nhận. Tỷ lệ = làm thực tế / thời gian có mặt × 100%; không dùng định mức 12 giờ hoặc trừ cố định 90/105 phút.</p>
 </section>
 <!-- Filter Toolbar -->
 <section class="toolbar">
@@ -1061,6 +1061,7 @@ body {
 <th class="sortable-th" data-sort-key="name" tabindex="0">Nhân viên <span class="sort-indicator">↕</span></th>
 <th class="sortable-th" data-sort-key="date" tabindex="0">Ngày &amp; Ca <span class="sort-indicator">↕</span></th>
 <th class="sortable-th" data-sort-key="hours" tabindex="0">Giờ vào / Giờ ra <span class="sort-indicator">↕</span></th>
+<th>⏱️ Làm thực tế / Tỷ lệ trong ca</th>
 <th class="sortable-th" data-sort-key="break" tabindex="0">Giải lao (Break) <span class="sort-indicator">↕</span></th>
 <th class="sortable-th" data-sort-key="smoke" tabindex="0">Hút thuốc (Smoking) <span class="sort-indicator">↕</span></th>
 <th class="sortable-th" data-sort-key="status" tabindex="0">Trạng thái <span class="sort-indicator">↕</span></th>
@@ -2856,7 +2857,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     if(!scanIn||!scanOut||!Number.isFinite(scanIn.getTime())||!Number.isFinite(scanOut.getTime())||scanOut<=scanIn)return {eligible:true,valid:false,start,end};
     const presentSeconds=overlap(scanIn,scanOut);if(presentSeconds<=0)return {eligible:true,valid:false,start,end};
     const breakSeconds=(r.breakSessions||[]).reduce((sum,x)=>sum+overlap(x.start,x.end),0),workedSeconds=Math.max(0,presentSeconds-breakSeconds);
-    return {eligible:true,valid:true,start,end,presentSeconds,breakSeconds,workedSeconds,scheduledSeconds:SHIFT_SECONDS,percent:workedSeconds/SHIFT_SECONDS*100};
+    return {eligible:true,valid:true,start,end,presentSeconds,breakSeconds,workedSeconds,scheduledSeconds:presentSeconds,percent:presentSeconds?workedSeconds/presentSeconds*100:0};
   }
   const formatWorkHours=seconds=>{const m=Math.round((Number(seconds)||0)/60);return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'p';};
   function renderWorkTimeSummary(records) {
@@ -2865,7 +2866,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     const rows=Array.from(employees.values()).filter(e=>e.shifts).sort((a,b)=>(b.worked/Math.max(1,b.scheduled))-(a.worked/Math.max(1,a.scheduled))||a.name.localeCompare(b.name,'vi'));
     const pct=overallScheduled?overallWorked/overallScheduled*100:0;el.workTimeOverall.textContent=pct.toFixed(1)+'%';
     el.workTimeBody.innerHTML=rows.length?rows.map(e=>{const rate=e.scheduled?e.worked/e.scheduled*100:0;return '<tr><td>'+escapeHtml(e.name)+'</td><td>'+escapeHtml(e.wdNo)+'</td><td>'+e.shifts+'</td><td>'+formatWorkHours(e.scheduled)+'</td><td>'+formatWorkHours(e.breaks)+'</td><td><strong>'+formatWorkHours(e.worked)+'</strong></td><td><strong>'+rate.toFixed(1)+'%</strong><div style="height:6px;background:var(--border);border-radius:8px;overflow:hidden;margin-top:5px"><span style="display:block;height:100%;width:'+Math.max(0,Math.min(100,rate))+'%;background:var(--success,#16a34a)"></span></div></td></tr>';}).join(''):'<tr><td colspan="7" class="emp-meta">Chưa có ca đủ giờ vào và giờ ra trong khoảng đang lọc</td></tr>';
-    if(el.workTimeNote)el.workTimeNote.textContent='Đã tính '+includedShifts+' ca đủ Scan In/Scan Out; bỏ qua '+excludedShifts+' ca thiếu giờ hoặc không hợp lệ. Mỗi ca chuẩn 12 giờ; giải lao chỉ trừ phần nằm trong khung 07:00–19:00 hoặc 19:00–07:00.';
+    if(el.workTimeNote)el.workTimeNote.textContent='Đã tính '+includedShifts+' ca đủ Scan In/Scan Out; bỏ qua '+excludedShifts+' ca thiếu giờ hoặc không hợp lệ. Tỷ lệ = (thời gian có mặt − giải lao) / thời gian có mặt × 100%; không áp dụng định mức cố định 12 giờ, 90 phút hoặc 105 phút.';
   }
   function renderKPIs(records) {
     const activeShifts = records.filter((r) => r.shiftType !== 'off' && String(r.shiftCode || '').toUpperCase() !== 'OFF' && !r.noShow && !r.isDataPending);
@@ -2950,7 +2951,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
         const dayCount = records.filter((x) => x.attendDateKey === lastDateKey).length;
         htmlRows.push(`
           <tr class="date-group-row">
-            <td colspan="7">📅 Ngày ${escapeHtml(r.attendDateDisplay)} (${dayCount} bản ghi)</td>
+            <td colspan="8">📅 Ngày ${escapeHtml(r.attendDateDisplay)} (${dayCount} bản ghi)</td>
           </tr>
         `);
       }
@@ -3083,6 +3084,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
               <div><strong>${timeInStr}</strong> → <strong>${timeOutStr}</strong></div>
               <div class="emp-meta">${escapeHtml(hoursInfo)}</div>
             </td>
+            <td>${(()=>{const m=getWorkTimeMetrics(r);return m&&m.valid?`<strong style="color:var(--success)">${formatWorkHours(m.workedSeconds)}</strong><div class="emp-meta">${m.percent.toFixed(1)}% · có mặt ${formatWorkHours(m.presentSeconds)}</div>`:(r.noShow||r.isOnLeave||r.isDataPending?'<span class="emp-meta">—</span>':'<span class="emp-meta">Thiếu giờ vào/ra</span>');})()}</td>
             <td>${breakCell}</td>
             <td>${smokeCell}</td>
             <td><div style="display:flex;flex-wrap:wrap;gap:4px;">${statuses.join('')}</div></td>
