@@ -882,7 +882,7 @@ body {
 <div class="summary-card"><h3>⚠ TOP 10 vượt thời gian giải lao</h3><div class="sub">Tổng số phút vượt định mức giải lao</div><div class="summary-bars" id="summaryTopBreak"></div></div>
 </div>
 <div class="summary-card" style="margin-bottom:12px"><h3>📋 BẢNG TỔNG HỢP TỪNG NHÂN VIÊN</h3><div class="sub">Có thể đối chiếu tổng ca, ngày phép, vắng, giờ OT và thời gian vượt giải lao.</div></div>
-<div class="summary-table-wrap"><table class="summary-table"><thead><tr><th>WD No</th><th>SAP ID</th><th>Họ tên</th><th>Số ca đi làm</th><th>Nghỉ phép (ngày)</th><th>Vắng không phép</th><th>Tổng giờ OT</th><th>Vượt giải lao</th><th>Giờ giải lao</th><th>Giờ hút thuốc</th></tr></thead><tbody id="summaryTableBody"></tbody></table></div>
+<div class="summary-table-wrap" id="summaryPeopleTableWrap"><table class="summary-table"><thead><tr><th>WD No</th><th>SAP ID</th><th>Họ tên</th><th>Số ca đi làm</th><th>Nghỉ phép (ngày)</th><th>Vắng không phép</th><th>Tổng giờ OT</th><th>Vượt giải lao</th><th>Giờ giải lao</th><th>Giờ hút thuốc</th></tr></thead><tbody id="summaryTableBody"></tbody></table></div>
 <div class="summary-empty hidden" id="summaryNoData">Chưa có dữ liệu để tổng hợp. Hãy nhập file chấm công trước.</div>
 </section>
 <!-- Collapsible Upload Panel -->
@@ -4271,7 +4271,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     rows.sort((a,b)=>b.otHours-a.otHours||b.workCount-a.workCount||a.fullName.localeCompare(b.fullName,'vi'));
     document.getElementById('summaryTableBody').innerHTML=rows.map(p=>`<tr><td>${escapeHtml(p.wdNo)}</td><td>${escapeHtml(p.sapId)}</td><td>${escapeHtml(p.fullName)}</td><td>${p.workCount}</td><td>${p.leaveCount}</td><td>${p.absentCount}</td><td>${summaryFmt(p.otHours)}</td><td>${summaryHours(p.overBreakMinutes)}</td><td>${summaryHours(p.breakMinutes)}</td><td>${summaryHours(p.smokeMinutes)}</td></tr>`).join('');
     document.getElementById('summaryNoData').classList.toggle('hidden',rows.length>0);
-    document.querySelector('.summary-table-wrap').classList.toggle('hidden',rows.length===0);
+    document.getElementById('summaryPeopleTableWrap').classList.toggle('hidden',rows.length===0);
     window.__chamCongSummaryRows=rows;
     window.__chamCongSummaryWorkRows=workRows.map(p=>({...p,rate:p.scheduled?p.worked/p.scheduled*100:0}));
     window.__chamCongSummaryWorkMeta={overallRate,workIncluded,workExcluded,workScheduled,workBreak,workWorked};
