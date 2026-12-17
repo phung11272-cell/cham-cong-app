@@ -4243,8 +4243,25 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     const rows=[...people.values()].map(p=>({...p,workCount:p.workDays.size,leaveCount:p.leaveDays.size,absentCount:p.absentDays.size}));
     const totalWork=rows.reduce((a,p)=>a+p.workCount,0), totalLeave=rows.reduce((a,p)=>a+p.leaveCount,0), totalAbsent=rows.reduce((a,p)=>a+p.absentCount,0);
     const totalOT=rows.reduce((a,p)=>a+p.otHours,0), totalOverBreak=rows.reduce((a,p)=>a+p.overBreakMinutes,0), totalBreak=rows.reduce((a,p)=>a+p.breakMinutes,0), totalSmoke=rows.reduce((a,p)=>a+p.smokeMinutes,0);
+    const workPeople=new Map();let workScheduled=0,workWorked=0,workBreak=0,workIncluded=0,workExcluded=0;
+    for(const r of scoped){
+      const m=getWorkTimeMetrics(r);if(!m||!m.eligible)continue;
+      const wd=String(r.wdNo||r.empId||r.fullName||'');if(!wd)continue;
+      if(!workPeople.has(wd))workPeople.set(wd,{wdNo:wd,fullName:r.fullName||wd,shifts:0,scheduled:0,breaks:0,worked:0});
+      const p=workPeople.get(wd);if(!m.valid){workExcluded++;continue;}
+      p.shifts++;p.scheduled+=m.scheduledSeconds;p.breaks+=m.breakSeconds;p.worked+=m.workedSeconds;
+      workIncluded++;workScheduled+=m.scheduledSeconds;workBreak+=m.breakSeconds;workWorked+=m.workedSeconds;
+    }
+    const workRows=[...workPeople.values()].filter(p=>p.shifts).sort((a,b)=>(b.worked/b.scheduled)-(a.worked/a.scheduled)||a.fullName.localeCompare(b.fullName,'vi'));
+    const overallRate=workScheduled?workWorked/workScheduled*100:0;
+    document.getElementById('summaryWorkOverall').textContent=overallRate.toFixed(1)+'%';
+    document.getElementById('summaryWorkMeta').textContent='Tính '+workIncluded+' ca · Bỏ qua '+workExcluded+' ca thiếu dữ liệu';
+    document.getElementById('summaryWorkTimeBody').innerHTML=workRows.length?workRows.map(p=>{
+      const rate=p.scheduled?p.worked/p.scheduled*100:0;
+      return '<tr><td>'+escapeHtml(p.wdNo)+'</td><td>'+escapeHtml(p.fullName)+'</td><td>'+p.shifts+'</td><td>'+formatWorkHours(p.scheduled)+'</td><td>'+formatWorkHours(p.breaks)+'</td><td><b>'+formatWorkHours(p.worked)+'</b></td><td><b>'+rate.toFixed(1)+'%</b></td></tr>';
+    }).join(''):'<tr><td colspan="7" class="summary-empty">Chưa có ca đủ Scan In/Scan Out trong khoảng ngày.</td></tr>';
     document.getElementById('summaryKpis').innerHTML=[
-      ['Tổng lượt đi làm',summaryFmt(totalWork),'ca có chấm công'],['Tổng ngày nghỉ phép',summaryFmt(totalLeave),'ngày Approved'],['Tổng ngày vắng không phép',summaryFmt(totalAbsent),'đã loại ngày phép/ngày lễ'],['TỔNG GIỜ TĂNG CA',`${summaryFmt(totalOT)} giờ`,'cộng OT Hours'],['TỔNG THỜI GIAN VƯỢT GIẢI LAO',summaryHours(totalOverBreak),'cộng phút vượt định mức'],['Tổng thời gian giải lao',summaryHours(totalBreak),'theo Turnstile'],['Tổng thời gian hút thuốc',summaryHours(totalSmoke),'theo Turnstile']
+      ['Tổng lượt đi làm',summaryFmt(totalWork),'ca có chấm công'],['Tổng ngày nghỉ phép',summaryFmt(totalLeave),'ngày Approved'],['Tổng ngày vắng không phép',summaryFmt(totalAbsent),'đã loại ngày phép/ngày lễ'],['TỔNG GIỜ TĂNG CA',`${summaryFmt(totalOT)} giờ`,'cộng OT Hours'],['TỔNG THỜI GIAN VƯỢT GIẢI LAO',summaryHours(totalOverBreak),'cộng phút vượt định mức'],['Tổng thời gian giải lao',summaryHours(totalBreak),'theo Turnstile'],['Tổng thời gian hút thuốc',summaryHours(totalSmoke),'theo Turnstile'],['TỶ LỆ THỜI GIAN LÀM VIỆC',overallRate.toFixed(1)+'%',workIncluded+' ca đủ dữ liệu']
     ].map(k=>`<div class="summary-kpi"><small>${k[0]}</small><strong>${k[1]}</strong><span>${k[2]}</span></div>`).join('');
     const top=(key)=>[...rows].sort((a,b)=>b[key]-a[key]||a.fullName.localeCompare(b.fullName,'vi')).slice(0,10);
     summaryRenderBars('summaryTopWork',top('workCount'),'workCount',' ca');
@@ -4256,6 +4273,8 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     document.getElementById('summaryNoData').classList.toggle('hidden',rows.length>0);
     document.querySelector('.summary-table-wrap').classList.toggle('hidden',rows.length===0);
     window.__chamCongSummaryRows=rows;
+    window.__chamCongSummaryWorkRows=workRows.map(p=>({...p,rate:p.scheduled?p.worked/p.scheduled*100:0}));
+    window.__chamCongSummaryWorkMeta={overallRate,workIncluded,workExcluded,workScheduled,workBreak,workWorked};
   }
   function openSummarySheet(){renderSummarySheet();summarySheet.classList.remove('hidden');document.querySelector('.app-shell').classList.add('summary-mode');summarySheet.scrollTop=0;}
   function closeSummarySheet(){summarySheet.classList.add('hidden');document.querySelector('.app-shell').classList.remove('summary-mode');}
@@ -4268,6 +4287,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     const rows=window.__chamCongSummaryRows||[]; if(!rows.length){alert('Chưa có dữ liệu để xuất.');return;}
     const head=['WD No','SAP ID','Ho ten','So ca di lam','Nghi phep (ngay)','Vang khong phep','Tong gio OT','Vuot giai lao (gio)','Giai lao (gio)','Hut thuoc (gio)'];
     const lines=[head,...rows.map(p=>[p.wdNo,p.sapId,p.fullName,p.workCount,p.leaveCount,p.absentCount,p.otHours,(p.overBreakMinutes/60).toFixed(2),(p.breakMinutes/60).toFixed(2),(p.smokeMinutes/60).toFixed(2)])];
+    const workRows=window.__chamCongSummaryWorkRows||[];lines.push([]);lines.push(['TY LE THOI GIAN LAM VIEC','WD No','Ho ten','So ca du du lieu','Thoi gian chuan (gio)','Giai lao (gio)','Lam thuc te (gio)','Ty le (%)']);workRows.forEach(p=>lines.push(['',p.wdNo,p.fullName,p.shifts,(p.scheduled/3600).toFixed(2),(p.breaks/3600).toFixed(2),(p.worked/3600).toFixed(2),p.rate.toFixed(1)]));
     const csv='\uFEFF'+lines.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='Tong_hop_cham_cong_'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
