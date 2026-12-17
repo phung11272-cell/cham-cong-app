@@ -2825,19 +2825,20 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
   }
 
   function getWorkTimeMetrics(r) {
-    const SHIFT_SECONDS=12*60*60;
     if(!r||!['day','night'].includes(String(r.shiftType||'').toLowerCase())||String(r.shiftCode||'').toUpperCase()==='OFF')return null;
     if(r.noShow||r.isDataPending)return {eligible:false,valid:false};
-    const parts=String(r.attendDateKey||'').split('-').map(Number);
-    if(parts.length!==3||!parts.every(Number.isFinite)||parts[0]<2000||parts[1]<1||parts[1]>12||parts[2]<1||parts[2]>31)return {eligible:true,valid:false};
-    const start=new Date(parts[0],parts[1]-1,parts[2],r.shiftType==='night'?19:7,0,0,0),end=new Date(start.getTime()+SHIFT_SECONDS*1000);
     const toDate=v=>v instanceof Date?v:(v?new Date(v):null);
-    const overlap=(from,to)=>{const x=toDate(from),y=toDate(to);if(!x||!y||!Number.isFinite(x.getTime())||!Number.isFinite(y.getTime())||y<=x)return 0;return Math.max(0,(Math.min(y,end)-Math.max(x,start))/1000);};
     const scanIn=toDate(r.scanIn),scanOut=toDate(r.scanOut);
-    if(!scanIn||!scanOut||!Number.isFinite(scanIn.getTime())||!Number.isFinite(scanOut.getTime())||scanOut<=scanIn)return {eligible:true,valid:false,start,end};
-    const presentSeconds=overlap(scanIn,scanOut);if(presentSeconds<=0)return {eligible:true,valid:false,start,end};
-    const breakSeconds=(r.breakSessions||[]).reduce((sum,x)=>sum+overlap(x.start,x.end),0),workedSeconds=Math.max(0,presentSeconds-breakSeconds);
-    return {eligible:true,valid:true,start,end,presentSeconds,breakSeconds,workedSeconds,scheduledSeconds:presentSeconds,percent:presentSeconds?workedSeconds/presentSeconds*100:0};
+    if(!scanIn||!scanOut||!Number.isFinite(scanIn.getTime())||!Number.isFinite(scanOut.getTime())||scanOut<=scanIn)return {eligible:true,valid:false};
+    // Lấy đúng toàn bộ thời gian từ Scan In đến Scan Out, kể cả OT; không giới hạn cứng 12 giờ.
+    const presentSeconds=(scanOut-scanIn)/1000;
+    const breakSeconds=(r.breakSessions||[]).reduce((sum,x)=>{
+      const a=toDate(x.start),b=toDate(x.end);
+      if(!a||!b||!Number.isFinite(a.getTime())||!Number.isFinite(b.getTime())||b<=a)return sum;
+      return sum+Math.max(0,(Math.min(b,scanOut)-Math.max(a,scanIn))/1000);
+    },0);
+    const workedSeconds=Math.max(0,presentSeconds-breakSeconds);
+    return {eligible:true,valid:true,presentSeconds,breakSeconds,workedSeconds,scheduledSeconds:presentSeconds,percent:presentSeconds?workedSeconds/presentSeconds*100:0};
   }
   const formatWorkHours=seconds=>{const m=Math.round((Number(seconds)||0)/60);return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'p';};
   function renderWorkTimeSummary(records) {
