@@ -874,7 +874,7 @@ body {
 </div>
 </div>
 <div class="summary-kpis" id="summaryKpis"></div>
-<section class="summary-card" style="margin:0 0 14px"><div class="summary-head" style="margin-bottom:12px"><div><h3>⏱️ Tỷ lệ thời gian làm việc</h3><div class="sub">Làm thực tế = thời gian có mặt trong khung ca − giải lao. Ca ngày chuẩn 630 phút (07:00–19:00); ca đêm chuẩn 615 phút (19:00–07:00).</div></div><div style="text-align:right"><strong id="summaryWorkOverall" style="font-size:26px;color:var(--success)">0%</strong><div class="sub" id="summaryWorkMeta">Chưa có dữ liệu</div></div></div><div class="summary-table-wrap"><table class="summary-table" style="min-width:760px"><thead><tr><th>WD No</th><th>Họ tên</th><th>Ca đủ dữ liệu</th><th>Thời gian có mặt</th><th>Giải lao</th><th>Làm thực tế</th><th>Tỷ lệ làm việc</th></tr></thead><tbody id="summaryWorkTimeBody"></tbody></table></div></section>
+<section class="summary-card" style="margin:0 0 14px"><div class="summary-head" style="margin-bottom:12px"><div><h3>⏱️ Tỷ lệ thời gian làm việc</h3><div class="sub">Làm thực tế = thời gian có mặt trong khung ca − giải lao. Ca ngày chuẩn 630 phút (07:00–19:00); ca đêm chuẩn 615 phút (19:00–07:00).</div></div><div style="text-align:right"><strong id="summaryWorkOverall" style="font-size:26px;color:var(--success)">0%</strong><div class="sub" id="summaryWorkMeta">Chưa có dữ liệu</div></div></div><div class="summary-table-wrap"><table class="summary-table" style="min-width:760px"><thead><tr><th>WD No</th><th>Họ tên</th><th>Ca đủ dữ liệu</th><th>Thời gian chuẩn (100%)</th><th>Giải lao</th><th>Làm thực tế</th><th>Tỷ lệ làm việc</th></tr></thead><tbody id="summaryWorkTimeBody"></tbody></table></div></section>
 <div class="summary-grid">
 <div class="summary-card"><h3>🏆 TOP 10 đi làm nhiều nhất</h3><div class="sub">Số ca có chấm công thực tế</div><div class="summary-bars" id="summaryTopWork"></div></div>
 <div class="summary-card"><h3>🌴 TOP 10 nghỉ phép nhiều nhất</h3><div class="sub">Chỉ tính ticket nghỉ phép đã Approved</div><div class="summary-bars" id="summaryTopLeave"></div></div>
@@ -941,7 +941,7 @@ body {
 </div>
 </section>
 <!-- Shift headcount summary -->
-<section id="shiftSummarySection" aria-labelledby="shiftSummaryTitle" class="shift-summary-card" data-role="admin-only">
+<section id="shiftSummarySection" aria-labelledby="shiftSummaryTitle" class="shift-summary-card" data-role="all-view">
 <div class="shift-summary-head">
 <div>
 <h2 id="shiftSummaryTitle">👥 Thống kê nhân sự theo ca làm việc</h2>
@@ -2824,13 +2824,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
       </button>`).join('');
   }
 
-  // Chỉ Admin được xem thống kê nhân sự theo ca; User và Viewer không được truy cập mục này.
-  (function applyShiftSummaryPermission(){
-    const section=document.getElementById('shiftSummarySection');
-    let role='';
-    try{role=String(JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null')?.role||'').toLowerCase();}catch(_){}
-    if(section)section.hidden=role!=='admin';
-  })();
+  // Thống kê nhân sự theo ca được phép hiển thị cho Admin, User và Viewer (data-role="all-view").
 
   function getWorkTimeMetrics(r) {
     if(!r||!['day','night'].includes(String(r.shiftType||'').toLowerCase())||String(r.shiftCode||'').toUpperCase()==='OFF')return null;
