@@ -4602,7 +4602,7 @@ async function v16SyncCycle(manual=false){
  busy=true;if(syncNowBtn)syncNowBtn.disabled=true;setSyncProgress(2,'Đang kết nối Cloud…');
  try{
   const cloudStampBefore=localStorage.getItem('CHAMCONG_V16_CLOUD_SAVED_AT')||'';
-  const status=await api('/api/records/status?light=1?light=1');if(status.meta?.updated_at)rememberCloudSavedAt(status.meta.updated_at);else{try{setCloudSavedAt(cloudStampBefore);}catch(_){}}
+  const status=await api('/api/records/status?light=1');if(status.meta?.updated_at)rememberCloudSavedAt(status.meta.updated_at);else{try{setCloudSavedAt(cloudStampBefore);}catch(_){}}
   setSyncProgress(8,'Đã kết nối Cloud, kiểm tra dữ liệu…');
   if(!status.migrationReady)throw new Error('Bảng V16 chưa sẵn sàng trên Worker. '+(status.migrationError||'Hãy kiểm tra migration D1 và triển khai Worker mới.'));
   let local=await readLocal();
