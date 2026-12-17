@@ -1,10 +1,10 @@
 {
   "app": "ChamCong",
-  "latestVersion": "15.7",
+  "latestVersion": "15.8",
   "releaseDate": "2026-12-17",
   "notes": [
-    "V15.7: Admin có thể thay thế toàn bộ dữ liệu chấm công Cloud bằng dữ liệu đã lưu trên máy hiện tại.",
-    "Xóa dữ liệu V16 cũ, kho snapshot legacy và xung đột cũ; giữ nguyên tài khoản đăng nhập và lịch sử audit.",
-    "Tải lại từng bản ghi từ máy nguồn lên Cloud và xác minh số lượng trước khi hoàn tất."
+    "V15.8: Hiển thị phần trăm tải/đồng bộ Cloud ngay trong cửa sổ đăng nhập và thông báo vui lòng chờ.",
+    "Đồng bộ Cloud tự động mỗi 5 phút thay vì 30 giây để giảm số lượt gọi Cloudflare.",
+    "Giữ nút Đồng bộ ngay để Admin/User chủ động đồng bộ khi cần."
   ]
 }
