@@ -1,10 +1,11 @@
 {
   "app": "ChamCong",
-  "latestVersion": "15.8",
+  "latestVersion": "15.9",
   "releaseDate": "2026-12-17",
   "notes": [
-    "V15.8: Hiển thị phần trăm tải/đồng bộ Cloud ngay trong cửa sổ đăng nhập và thông báo vui lòng chờ.",
-    "Đồng bộ Cloud tự động mỗi 5 phút thay vì 30 giây để giảm số lượt gọi Cloudflare.",
-    "Giữ nút Đồng bộ ngay để Admin/User chủ động đồng bộ khi cần."
+    "V15.9: Tích hợp tỷ lệ thời gian làm việc vào Tổng hợp toàn bộ và báo cáo CSV.",
+    "Hiển thị thời gian làm thực tế và tỷ lệ làm việc theo từng ngày trong chi tiết giải lao.",
+    "Bỏ mật khẩu cục bộ cũ ở Quản lý nhân viên; quyền ADMIN/USER quyết định chức năng được mở.",
+    "Ẩn các mục quản trị tài khoản, bảo mật, tổng quan dữ liệu và nhật ký đối với USER/VIEWER."
   ]
 }
