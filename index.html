@@ -874,7 +874,7 @@ body {
 </div>
 </div>
 <div class="summary-kpis" id="summaryKpis"></div>
-<section class="summary-card" style="margin:0 0 14px"><div class="summary-head" style="margin-bottom:12px"><div><h3>⏱️ Tỷ lệ thời gian làm việc</h3><div class="sub">Làm thực tế = thời gian có mặt − toàn bộ giải lao; tỷ lệ so với thời gian có mặt thực tế, không trừ định mức cố định.</div></div><div style="text-align:right"><strong id="summaryWorkOverall" style="font-size:26px;color:var(--success)">0%</strong><div class="sub" id="summaryWorkMeta">Chưa có dữ liệu</div></div></div><div class="summary-table-wrap"><table class="summary-table" style="min-width:760px"><thead><tr><th>WD No</th><th>Họ tên</th><th>Ca đủ dữ liệu</th><th>Thời gian chuẩn</th><th>Giải lao</th><th>Làm thực tế</th><th>Tỷ lệ làm việc</th></tr></thead><tbody id="summaryWorkTimeBody"></tbody></table></div></section>
+<section class="summary-card" style="margin:0 0 14px"><div class="summary-head" style="margin-bottom:12px"><div><h3>⏱️ Tỷ lệ thời gian làm việc</h3><div class="sub">Làm thực tế = thời gian có mặt − toàn bộ giải lao; tỷ lệ so với thời gian có mặt thực tế, không trừ định mức cố định.</div></div><div style="text-align:right"><strong id="summaryWorkOverall" style="font-size:26px;color:var(--success)">0%</strong><div class="sub" id="summaryWorkMeta">Chưa có dữ liệu</div></div></div><div class="summary-table-wrap"><table class="summary-table" style="min-width:760px"><thead><tr><th>WD No</th><th>Họ tên</th><th>Ca đủ dữ liệu</th><th>Thời gian có mặt</th><th>Giải lao</th><th>Làm thực tế</th><th>Tỷ lệ làm việc</th></tr></thead><tbody id="summaryWorkTimeBody"></tbody></table></div></section>
 <div class="summary-grid">
 <div class="summary-card"><h3>🏆 TOP 10 đi làm nhiều nhất</h3><div class="sub">Số ca có chấm công thực tế</div><div class="summary-bars" id="summaryTopWork"></div></div>
 <div class="summary-card"><h3>🌴 TOP 10 nghỉ phép nhiều nhất</h3><div class="sub">Chỉ tính ticket nghỉ phép đã Approved</div><div class="summary-bars" id="summaryTopLeave"></div></div>
@@ -950,26 +950,6 @@ body {
 <span class="shift-summary-total" id="shiftSummaryTotal">0 nhân viên</span>
 </div>
 <div class="shift-summary-grid" id="shiftSummaryBody"><div class="emp-meta">Chưa có dữ liệu</div></div>
-</section>
-<!-- Work-time percentage summary -->
-<section class="shift-summary-card" aria-labelledby="workTimeTitle" style="margin-top:16px">
-  <div class="shift-summary-head">
-    <div>
-      <h2 id="workTimeTitle">⏱️ Tỷ lệ thời gian làm việc</h2>
-      <p class="emp-meta">Ca DAY 07:00–19:00 · Ca NIGHT 19:00–07:00 hôm sau. Giờ làm thực tế = thời gian có mặt − giải lao.</p>
-    </div>
-    <span class="shift-summary-total" id="workTimeOverall">0%</span>
-  </div>
-  <div style="overflow-x:auto">
-    <table class="data-table" style="width:100%;min-width:850px">
-      <thead><tr>
-        <th>Nhân viên</th><th>WD No</th><th>Số ca</th><th>Thời gian có mặt</th>
-        <th>Giải lao</th><th>Làm thực tế</th><th>Tỷ lệ làm việc</th>
-      </tr></thead>
-      <tbody id="workTimeBody"><tr><td colspan="7" class="emp-meta">Chưa có dữ liệu</td></tr></tbody>
-    </table>
-  </div>
-  <p class="emp-meta" id="workTimeNote" style="margin:10px 0 0">Làm thực tế = thời gian có mặt (Scan In → Scan Out) − toàn bộ giải lao ghi nhận. Tỷ lệ = làm thực tế / thời gian có mặt × 100%; không dùng định mức 12 giờ hoặc trừ cố định 90/105 phút.</p>
 </section>
 <!-- Filter Toolbar -->
 <section class="toolbar">
