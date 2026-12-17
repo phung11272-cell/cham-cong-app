@@ -4313,6 +4313,8 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
 const WORKER='https://cham-cong-cloud-sync.phung11272.workers.dev';
 const DB_NAME='ChamCongOfflineDB',DB_STORE='app',DB_KEY='main-state';
 let busy=false,localFingerprint='',remoteRevision=-1,panel,statusEl,syncNowBtn,lastSyncResult={ok:false,updatedLocal:false};
+// Khôi phục fingerprint sau khi tải lại trang để tránh tải lại toàn bộ 5 dataset mỗi lần mở app.
+try{localFingerprint=localStorage.getItem('CHAMCONG_V16_LOCAL_FP')||'';}catch(_){localFingerprint='';}
 const style=document.createElement('style');
 style.textContent='#ccSyncFab{border:1px solid transparent;border-radius:9px;padding:9px 14px;background:#1d4ed8;color:white;font-weight:700;cursor:pointer;font:600 13px Segoe UI,Arial,sans-serif;display:inline-flex;align-items:center;gap:6px}#ccSyncPanel{position:fixed;right:18px;bottom:82px;width:min(390px,calc(100vw - 28px));z-index:99999;background:#fff;border:1px solid #dbe3ef;border-radius:16px;padding:16px;box-shadow:0 18px 55px #0f172a30;font:14px/1.45 Segoe UI,Arial;color:#0f172a}#ccSyncPanel[hidden]{display:none}#ccSyncPanel h3{margin:0 0 8px;font-size:17px}#ccSyncPanel p{margin:7px 0;color:#475569}#ccSyncPanel .ccrow{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}#ccSyncPanel button{border:0;border-radius:8px;padding:9px 12px;background:#1d4ed8;color:white;font-weight:700;cursor:pointer}#ccSyncPanel button.secondary{background:#e2e8f0;color:#0f172a}#ccSyncStatus{margin-top:10px;padding:9px;border-radius:8px;background:#f1f5f9;overflow-wrap:anywhere}#ccSyncProgressWrap{margin-top:8px}#ccSyncProgressTrack{height:9px;background:#e2e8f0;border-radius:99px;overflow:hidden}#ccSyncProgressBar{height:100%;width:0%;background:#2563eb;border-radius:99px;transition:width .2s ease}#ccSyncProgressText{font-size:12px;color:#334155;margin-top:4px}#ccSyncSavedAt{font-size:12px;color:#0f766e;font-weight:700;margin-top:7px}#ccSyncHint{color:#64748b;font-size:12px;margin-top:8px}';
 document.head.appendChild(style);
@@ -4609,7 +4611,7 @@ async function v16SyncCycle(manual=false){
   // Fast path: when both the local snapshot and Cloud revision are unchanged,
   // skip all five full dataset downloads and avoid sending a no-op sync batch.
   if(local&&local.raw&&localFingerprint&&status.meta?.updated_at&&cloudStampBefore===status.meta.updated_at){
-   const localJson=JSON.stringify(local),localFp=localJson.length+':'+localJson.slice(0,120)+':'+localJson.slice(-120);
+   const localFp=v16Hash(local);
    if(localFp===localFingerprint){
     setSyncProgress(100,'Dữ liệu thiết bị và Cloud không thay đổi');
     lastSyncResult={ok:true,updatedLocal:false,skipped:true};
@@ -4699,7 +4701,7 @@ async function v16SyncCycle(manual=false){
   }
   const merged={...local,version:1,savedAt:new Date().toISOString(),raw:nextRaw,syncV16Base:nextBase,syncConflictArchive:archive};
   setSyncProgress(98,'Đang hoàn tất và lưu trạng thái…');await writeLocal(merged);localFingerprint='';
-  localFingerprint=(()=>{const j=JSON.stringify(merged);return j.length+':'+j.slice(0,120)+':'+j.slice(-120);})();
+  localFingerprint=v16Hash(merged);try{localStorage.setItem('CHAMCONG_V16_LOCAL_FP',localFingerprint);}catch(e){console.warn('[ChamCong fingerprint cache]',e);}
   lastSyncResult={ok:true,updatedLocal:true};
   const diag=v16Diagnose(merged),fallbackTotal=Object.values(diag).reduce((n,x)=>n+x.fallbackKeys,0),dupTotal=Object.values(diag).reduce((n,x)=>n+x.duplicateKeys,0);
    const countText=V16_DATASETS.map(ds=>ds+': '+nextRaw[ds].length.toLocaleString('vi-VN')).join(' · ');
