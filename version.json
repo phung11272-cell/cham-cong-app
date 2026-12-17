@@ -5,7 +5,7 @@
   "notes": [
     "V15.10: Mở bảng thống kê nhân sự theo Reg Work Shift cho mọi vai trò chỉ xem.",
     "Đưa Làm thực tế / Tỷ lệ trong ca ra trực tiếp từng dòng trên bảng Dashboard; bỏ bảng tỷ lệ riêng bị trùng.",
-    "Công thức: Làm thực tế = thời gian Scan In–Scan Out − thời gian giải lao; tỷ lệ = làm thực tế / thời gian có mặt × 100%.",
+    "Tính trọn khoảng Scan In → Scan Out, bao gồm OT; chỉ trừ thời gian giải lao nằm trong khoảng có mặt.",
     "Không còn dùng định mức 12 giờ hoặc trừ cố định 90 phút ca ngày / 105 phút ca đêm để tính tỷ lệ."
   ]
 }
