@@ -874,7 +874,7 @@ body {
 </div>
 </div>
 <div class="summary-kpis" id="summaryKpis"></div>
-<section class="summary-card" style="margin:0 0 14px"><div class="summary-head" style="margin-bottom:12px"><div><h3>⏱️ Tỷ lệ thời gian làm việc</h3><div class="sub">Làm thực tế = thời gian có mặt − toàn bộ giải lao; tỷ lệ so với thời gian có mặt thực tế, không trừ định mức cố định.</div></div><div style="text-align:right"><strong id="summaryWorkOverall" style="font-size:26px;color:var(--success)">0%</strong><div class="sub" id="summaryWorkMeta">Chưa có dữ liệu</div></div></div><div class="summary-table-wrap"><table class="summary-table" style="min-width:760px"><thead><tr><th>WD No</th><th>Họ tên</th><th>Ca đủ dữ liệu</th><th>Thời gian có mặt</th><th>Giải lao</th><th>Làm thực tế</th><th>Tỷ lệ làm việc</th></tr></thead><tbody id="summaryWorkTimeBody"></tbody></table></div></section>
+<section class="summary-card" style="margin:0 0 14px"><div class="summary-head" style="margin-bottom:12px"><div><h3>⏱️ Tỷ lệ thời gian làm việc</h3><div class="sub">Làm thực tế = thời gian có mặt trong khung ca − giải lao. Ca ngày chuẩn 630 phút (07:00–19:00); ca đêm chuẩn 615 phút (19:00–07:00).</div></div><div style="text-align:right"><strong id="summaryWorkOverall" style="font-size:26px;color:var(--success)">0%</strong><div class="sub" id="summaryWorkMeta">Chưa có dữ liệu</div></div></div><div class="summary-table-wrap"><table class="summary-table" style="min-width:760px"><thead><tr><th>WD No</th><th>Họ tên</th><th>Ca đủ dữ liệu</th><th>Thời gian có mặt</th><th>Giải lao</th><th>Làm thực tế</th><th>Tỷ lệ làm việc</th></tr></thead><tbody id="summaryWorkTimeBody"></tbody></table></div></section>
 <div class="summary-grid">
 <div class="summary-card"><h3>🏆 TOP 10 đi làm nhiều nhất</h3><div class="sub">Số ca có chấm công thực tế</div><div class="summary-bars" id="summaryTopWork"></div></div>
 <div class="summary-card"><h3>🌴 TOP 10 nghỉ phép nhiều nhất</h3><div class="sub">Chỉ tính ticket nghỉ phép đã Approved</div><div class="summary-bars" id="summaryTopLeave"></div></div>
@@ -941,7 +941,7 @@ body {
 </div>
 </section>
 <!-- Shift headcount summary -->
-<section aria-labelledby="shiftSummaryTitle" class="shift-summary-card" data-role="all-view">
+<section id="shiftSummarySection" aria-labelledby="shiftSummaryTitle" class="shift-summary-card" data-role="admin-only">
 <div class="shift-summary-head">
 <div>
 <h2 id="shiftSummaryTitle">👥 Thống kê nhân sự theo ca làm việc</h2>
@@ -2824,21 +2824,37 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
       </button>`).join('');
   }
 
+  // Chỉ Admin được xem thống kê nhân sự theo ca; User và Viewer không được truy cập mục này.
+  (function applyShiftSummaryPermission(){
+    const section=document.getElementById('shiftSummarySection');
+    let role='';
+    try{role=String(JSON.parse(sessionStorage.getItem('CHAMCONG_AUTH_USER_V143')||'null')?.role||'').toLowerCase();}catch(_){}
+    if(section)section.hidden=role!=='admin';
+  })();
+
   function getWorkTimeMetrics(r) {
     if(!r||!['day','night'].includes(String(r.shiftType||'').toLowerCase())||String(r.shiftCode||'').toUpperCase()==='OFF')return null;
     if(r.noShow||r.isDataPending)return {eligible:false,valid:false};
     const toDate=v=>v instanceof Date?v:(v?new Date(v):null);
     const scanIn=toDate(r.scanIn),scanOut=toDate(r.scanOut);
     if(!scanIn||!scanOut||!Number.isFinite(scanIn.getTime())||!Number.isFinite(scanOut.getTime())||scanOut<=scanIn)return {eligible:true,valid:false};
-    // Lấy đúng toàn bộ thời gian từ Scan In đến Scan Out, kể cả OT; không giới hạn cứng 12 giờ.
-    const presentSeconds=(scanOut-scanIn)/1000;
+    const day=String(r.shiftType).toLowerCase()==='day';
+    const parts=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(r.attendDateKey||''));
+    if(!parts)return {eligible:true,valid:false};
+    const shiftStart=new Date(Number(parts[1]),Number(parts[2])-1,Number(parts[3]),day?7:19,0,0,0);
+    const shiftEnd=new Date(shiftStart.getTime()+12*60*60*1000);
+    const presentStart=Math.max(scanIn.getTime(),shiftStart.getTime());
+    const presentEnd=Math.min(scanOut.getTime(),shiftEnd.getTime());
+    if(presentEnd<=presentStart)return {eligible:true,valid:false};
+    const presentSeconds=(presentEnd-presentStart)/1000;
     const breakSeconds=(r.breakSessions||[]).reduce((sum,x)=>{
       const a=toDate(x.start),b=toDate(x.end);
       if(!a||!b||!Number.isFinite(a.getTime())||!Number.isFinite(b.getTime())||b<=a)return sum;
-      return sum+Math.max(0,(Math.min(b,scanOut)-Math.max(a,scanIn))/1000);
+      return sum+Math.max(0,(Math.min(b,presentEnd)-Math.max(a,presentStart))/1000);
     },0);
     const workedSeconds=Math.max(0,presentSeconds-breakSeconds);
-    return {eligible:true,valid:true,presentSeconds,breakSeconds,workedSeconds,scheduledSeconds:presentSeconds,percent:presentSeconds?workedSeconds/presentSeconds*100:0};
+    const scheduledSeconds=(day?630:615)*60;
+    return {eligible:true,valid:true,presentSeconds,breakSeconds,workedSeconds,scheduledSeconds,percent:workedSeconds/scheduledSeconds*100};
   }
   const formatWorkHours=seconds=>{const m=Math.round((Number(seconds)||0)/60);return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'p';};
   function renderWorkTimeSummary(records) {
@@ -2847,7 +2863,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     const rows=Array.from(employees.values()).filter(e=>e.shifts).sort((a,b)=>(b.worked/Math.max(1,b.scheduled))-(a.worked/Math.max(1,a.scheduled))||a.name.localeCompare(b.name,'vi'));
     const pct=overallScheduled?overallWorked/overallScheduled*100:0;el.workTimeOverall.textContent=pct.toFixed(1)+'%';
     el.workTimeBody.innerHTML=rows.length?rows.map(e=>{const rate=e.scheduled?e.worked/e.scheduled*100:0;return '<tr><td>'+escapeHtml(e.name)+'</td><td>'+escapeHtml(e.wdNo)+'</td><td>'+e.shifts+'</td><td>'+formatWorkHours(e.scheduled)+'</td><td>'+formatWorkHours(e.breaks)+'</td><td><strong>'+formatWorkHours(e.worked)+'</strong></td><td><strong>'+rate.toFixed(1)+'%</strong><div style="height:6px;background:var(--border);border-radius:8px;overflow:hidden;margin-top:5px"><span style="display:block;height:100%;width:'+Math.max(0,Math.min(100,rate))+'%;background:var(--success,#16a34a)"></span></div></td></tr>';}).join(''):'<tr><td colspan="7" class="emp-meta">Chưa có ca đủ giờ vào và giờ ra trong khoảng đang lọc</td></tr>';
-    if(el.workTimeNote)el.workTimeNote.textContent='Đã tính '+includedShifts+' ca đủ Scan In/Scan Out; bỏ qua '+excludedShifts+' ca thiếu giờ hoặc không hợp lệ. Tỷ lệ = (thời gian có mặt − giải lao) / thời gian có mặt × 100%; không áp dụng định mức cố định 12 giờ, 90 phút hoặc 105 phút.';
+    if(el.workTimeNote)el.workTimeNote.textContent='Đã tính '+includedShifts+' ca đủ Scan In/Scan Out; bỏ qua '+excludedShifts+' ca thiếu giờ hoặc không hợp lệ. Ca ngày lấy 630 phút = 100%; ca đêm lấy 615 phút = 100%. Làm thực tế tính trong khung 07:00–19:00 hoặc 19:00–07:00, trừ giải lao.';
   }
   function renderKPIs(records) {
     const activeShifts = records.filter((r) => r.shiftType !== 'off' && String(r.shiftCode || '').toUpperCase() !== 'OFF' && !r.noShow && !r.isDataPending);
@@ -3065,7 +3081,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
               <div><strong>${timeInStr}</strong> → <strong>${timeOutStr}</strong></div>
               <div class="emp-meta">${escapeHtml(hoursInfo)}</div>
             </td>
-            <td>${(()=>{const m=getWorkTimeMetrics(r);return m&&m.valid?`<strong style="color:var(--success)">${formatWorkHours(m.workedSeconds)}</strong><div class="emp-meta">${m.percent.toFixed(1)}% · có mặt ${formatWorkHours(m.presentSeconds)}</div>`:(r.noShow||r.isOnLeave||r.isDataPending?'<span class="emp-meta">—</span>':'<span class="emp-meta">Thiếu giờ vào/ra</span>');})()}</td>
+            <td>${(()=>{const m=getWorkTimeMetrics(r);return m&&m.valid?`<strong style="color:var(--success)">${formatWorkHours(m.workedSeconds)}</strong><div class="emp-meta">${m.percent.toFixed(1)}% / chuẩn ${r.shiftType==='night'?'615':'630'}p · có mặt ${formatWorkHours(m.presentSeconds)}</div>`:(r.noShow||r.isOnLeave||r.isDataPending?'<span class="emp-meta">—</span>':'<span class="emp-meta">Thiếu giờ vào/ra</span>');})()}</td>
             <td>${breakCell}</td>
             <td>${smokeCell}</td>
             <td><div style="display:flex;flex-wrap:wrap;gap:4px;">${statuses.join('')}</div></td>
