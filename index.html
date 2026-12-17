@@ -920,11 +920,6 @@ body {
 <div class="kpi-value" id="kpiViolations">0</div>
 <div class="kpi-sub" id="kpiViolationsSub">Số nhân viên vượt định mức giải lao</div>
 </div>
-<div class="kpi-card kpi-amber kpi-clickable" data-kpi-filter="has_smoke" role="button" tabindex="0" title="Nhấn để xem nhân viên có hút thuốc">
-<div class="kpi-label">Lượt hút thuốc</div>
-<div class="kpi-value" id="kpiSmokeCount">0</div>
-<div class="kpi-sub" id="kpiSmokeDuration">Tổng 0 phút</div>
-</div>
 <div class="kpi-card kpi-slate kpi-clickable" data-kpi-filter="no_show" role="button" tabindex="0" title="Nhấn để xem danh sách vắng mặt">
 <div class="kpi-label">Vắng mặt</div>
 <div class="kpi-value" id="kpiAbsent">0</div>
@@ -956,6 +951,26 @@ body {
 <span class="shift-summary-total" id="shiftSummaryTotal">0 nhân viên</span>
 </div>
 <div class="shift-summary-grid" id="shiftSummaryBody"><div class="emp-meta">Chưa có dữ liệu</div></div>
+</section>
+<!-- Work-time percentage summary -->
+<section class="shift-summary-card" aria-labelledby="workTimeTitle" style="margin-top:16px">
+  <div class="shift-summary-head">
+    <div>
+      <h2 id="workTimeTitle">⏱️ Tỷ lệ thời gian làm việc</h2>
+      <p class="emp-meta">Ca DAY 07:00–19:00 · Ca NIGHT 19:00–07:00 hôm sau. Giờ làm thực tế = thời gian có mặt − giải lao.</p>
+    </div>
+    <span class="shift-summary-total" id="workTimeOverall">0%</span>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="data-table" style="width:100%;min-width:850px">
+      <thead><tr>
+        <th>Nhân viên</th><th>WD No</th><th>Số ca</th><th>Thời gian ca</th>
+        <th>Giải lao</th><th>Làm thực tế</th><th>Tỷ lệ làm việc</th>
+      </tr></thead>
+      <tbody id="workTimeBody"><tr><td colspan="7" class="emp-meta">Chưa có dữ liệu</td></tr></tbody>
+    </table>
+  </div>
+  <p class="emp-meta" id="workTimeNote" style="margin:10px 0 0">Chỉ tính ca có đủ Scan In và Scan Out; thời gian được giới hạn trong khung 12 giờ của ca.</p>
 </section>
 <!-- Filter Toolbar -->
 <section class="toolbar">
@@ -2396,6 +2411,9 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     kpiMissingPunch: document.getElementById('kpiMissingPunch'),
     shiftSummaryBody: document.getElementById('shiftSummaryBody'),
     shiftSummaryTotal: document.getElementById('shiftSummaryTotal'),
+    workTimeBody: document.getElementById('workTimeBody'),
+    workTimeOverall: document.getElementById('workTimeOverall'),
+    workTimeNote: document.getElementById('workTimeNote'),
     detailModal: document.getElementById('detailModal'),
     modalTitle: document.getElementById('modalTitle'),
     modalSubtitle: document.getElementById('modalSubtitle'),
@@ -2822,6 +2840,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     const displayed = getFilteredRecords(false);
     renderKPIs(allInScope);
     renderShiftSummary(allInScope);
+    renderWorkTimeSummary(allInScope);
     renderTable(displayed, allInScope.length);
     el.resultCount.textContent = state.filters.showAll || state.filters.status !== 'all'
       ? `${displayed.length} bản ghi`
@@ -2863,6 +2882,75 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
       </button>`).join('');
   }
 
+  function renderWorkTimeSummary(records) {
+    if (!el.workTimeBody) return;
+    const DAY_SECONDS = 12 * 60 * 60;
+    const employees = new Map();
+    let overallWorked = 0, overallScheduled = 0, includedShifts = 0, excludedShifts = 0;
+    const toDate = (value) => value instanceof Date ? value : (value ? new Date(value) : null);
+    const overlapSeconds = (start, end, windowStart, windowEnd) => {
+      const a = toDate(start), b = toDate(end);
+      if (!a || !b || !Number.isFinite(a.getTime()) || !Number.isFinite(b.getTime()) || b <= a) return 0;
+      return Math.max(0, (Math.min(b, windowEnd) - Math.max(a, windowStart)) / 1000);
+    };
+    for (const r of records) {
+      if (r.shiftType === 'off' || String(r.shiftCode || '').toUpperCase() === 'OFF' || r.noShow || r.isDataPending) continue;
+      const day = String(r.attendDateKey || '').split('-').map(Number);
+      if (day.length !== 3 || !day.every(Number.isFinite)) continue;
+      const windowStart = new Date(day[0], day[1] - 1, day[2], r.shiftType === 'night' ? 19 : 7, 0, 0, 0);
+      const windowEnd = new Date(windowStart.getTime() + DAY_SECONDS * 1000);
+      const scanIn = toDate(r.scanIn), scanOut = toDate(r.scanOut);
+      if (!scanIn || !scanOut || !Number.isFinite(scanIn.getTime()) || !Number.isFinite(scanOut.getTime()) || scanOut <= scanIn) {
+        excludedShifts++;
+        continue;
+      }
+      const presentSeconds = overlapSeconds(scanIn, scanOut, windowStart, windowEnd);
+      if (presentSeconds <= 0) { excludedShifts++; continue; }
+      const breakSeconds = (r.breakSessions || []).reduce((sum, b) =>
+        sum + overlapSeconds(b.start, b.end, windowStart, windowEnd), 0);
+      const workedSeconds = Math.max(0, presentSeconds - breakSeconds);
+      const key = String(r.wdNo || r.empId || r.fullName);
+      if (!employees.has(key)) employees.set(key, {
+        wdNo: r.wdNo || '', name: r.fullName || '', shifts: 0,
+        scheduled: 0, present: 0, breaks: 0, worked: 0
+      });
+      const e = employees.get(key);
+      e.shifts++;
+      e.scheduled += DAY_SECONDS;
+      e.present += presentSeconds;
+      e.breaks += breakSeconds;
+      e.worked += workedSeconds;
+      includedShifts++;
+      overallScheduled += DAY_SECONDS;
+      overallWorked += workedSeconds;
+    }
+    const fmtHours = (seconds) => {
+      const mins = Math.round((Number(seconds) || 0) / 60);
+      return `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}p`;
+    };
+    const rows = Array.from(employees.values()).sort((a,b) =>
+      (b.worked / Math.max(1,b.scheduled)) - (a.worked / Math.max(1,a.scheduled)) ||
+      a.name.localeCompare(b.name, 'vi'));
+    const pct = overallScheduled ? overallWorked / overallScheduled * 100 : 0;
+    el.workTimeOverall.textContent = `${pct.toFixed(1)}%`;
+    if (!rows.length) {
+      el.workTimeBody.innerHTML = '<tr><td colspan="7" class="emp-meta">Chưa có ca đủ giờ vào và giờ ra trong khoảng đang lọc</td></tr>';
+    } else {
+      el.workTimeBody.innerHTML = rows.map(e => {
+        const rate = e.scheduled ? e.worked / e.scheduled * 100 : 0;
+        return `<tr>
+          <td>${escapeHtml(e.name)}</td><td>${escapeHtml(e.wdNo)}</td>
+          <td>${e.shifts}</td><td>${fmtHours(e.scheduled)}</td>
+          <td>${fmtHours(e.breaks)}</td><td><strong>${fmtHours(e.worked)}</strong></td>
+          <td><strong>${rate.toFixed(1)}%</strong><div style="height:6px;background:var(--border);border-radius:8px;overflow:hidden;margin-top:5px"><span style="display:block;height:100%;width:${Math.max(0,Math.min(100,rate))}%;background:var(--success,#16a34a)"></span></div></td>
+        </tr>`;
+      }).join('');
+    }
+    if (el.workTimeNote) {
+      el.workTimeNote.textContent = `Đã tính ${includedShifts} ca đủ Scan In/Scan Out; bỏ qua ${excludedShifts} ca thiếu giờ hoặc không hợp lệ. Mỗi ca chuẩn là 12 giờ; giải lao chỉ trừ phần nằm trong khung 07:00–19:00 hoặc 19:00–07:00.`;
+    }
+  }
+
   function renderKPIs(records) {
     const activeShifts = records.filter((r) => r.shiftType !== 'off' && String(r.shiftCode || '').toUpperCase() !== 'OFF' && !r.noShow && !r.isDataPending);
     const uniqueEmployees = (list) => new Set(list.map((r) => r.wdNo)).size;
@@ -2872,8 +2960,6 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     const compliant = activeShifts.length - violations;
     const pct = activeShifts.length > 0 ? Math.round((compliant / activeShifts.length) * 100) : 0;
 
-    const totalSmokeCount = records.reduce((s, r) => s + r.smokeCount, 0);
-    const totalSmokeSec = records.reduce((s, r) => s + r.totalSmokeSec, 0);
     const noShowCount = records.filter((r) => r.isNoAttendance).length;
     const onLeaveCount = records.filter((r) => r.isOnLeave).length;
     const absentNoLeaveCount = records.filter((r) => r.noShow).length;
@@ -2885,8 +2971,6 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     el.kpiCompliantPct.textContent = `${pct}% ca làm việc đạt chuẩn`;
     el.kpiViolations.textContent = violations;
     if (el.kpiViolationsSub) el.kpiViolationsSub.textContent = 'Số nhân viên vượt định mức giải lao';
-    el.kpiSmokeCount.textContent = totalSmokeCount;
-    el.kpiSmokeDuration.textContent = `Tổng ${formatDuration(totalSmokeSec)}`;
     el.kpiAbsent.textContent = noShowCount;
     if (el.kpiOnLeave) el.kpiOnLeave.textContent = onLeaveCount;
     if (el.kpiAbsentNoLeave) el.kpiAbsentNoLeave.textContent = absentNoLeaveCount;
