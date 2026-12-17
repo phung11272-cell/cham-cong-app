@@ -1,11 +1,11 @@
 {
   "app": "ChamCong",
-  "latestVersion": "15.9",
+  "latestVersion": "15.10",
   "releaseDate": "2026-12-17",
   "notes": [
-    "V15.9: Tích hợp tỷ lệ thời gian làm việc vào Tổng hợp toàn bộ và báo cáo CSV.",
-    "Hiển thị thời gian làm thực tế và tỷ lệ làm việc theo từng ngày trong chi tiết giải lao.",
-    "Bỏ mật khẩu cục bộ cũ ở Quản lý nhân viên; quyền ADMIN/USER quyết định chức năng được mở.",
-    "Ẩn các mục quản trị tài khoản, bảo mật, tổng quan dữ liệu và nhật ký đối với USER/VIEWER."
+    "V15.10: Mở bảng thống kê nhân sự theo Reg Work Shift cho mọi vai trò chỉ xem.",
+    "Đưa Làm thực tế / Tỷ lệ trong ca ra trực tiếp từng dòng trên bảng Dashboard; bỏ bảng tỷ lệ riêng bị trùng.",
+    "Công thức: Làm thực tế = thời gian Scan In–Scan Out − thời gian giải lao; tỷ lệ = làm thực tế / thời gian có mặt × 100%.",
+    "Không còn dùng định mức 12 giờ hoặc trừ cố định 90 phút ca ngày / 105 phút ca đêm để tính tỷ lệ."
   ]
 }
