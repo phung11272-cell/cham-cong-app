@@ -25,6 +25,23 @@
 .employee-profile-footnote{margin:10px 0 0;color:#8491a5;font-size:10px}
 @media(max-width:900px){.employee-profile-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.employee-profile-filters{grid-template-columns:1fr 1fr}.employee-profile-filters label:first-child{grid-column:1/-1}}
 @media(max-width:480px){.employee-profile-card{padding:12px}.employee-profile-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.employee-profile-kpi strong{font-size:20px}}
+
+/* Phase 6 — attendance trends */
+.attendance-trends-card{margin:0 0 18px;padding:18px;border:1px solid #dfe7f2;border-radius:16px;background:#fff;box-shadow:var(--shadow)}
+.attendance-trends-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.attendance-trends-head h2{margin:0;color:#14213d;font-size:18px}.attendance-trends-head p{margin:4px 0 0;color:#64748b;font-size:12px}
+.attendance-trends-controls{display:flex;gap:9px;flex-wrap:wrap}.attendance-trends-controls label{display:grid;gap:4px;color:#64748b;font-size:10px;font-weight:750}.attendance-trends-controls input,.attendance-trends-controls select{min-height:36px;padding:6px 9px;border:1px solid #dbe3ee;border-radius:8px;background:white;color:#24344d}
+.attendance-trends-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:13px}
+.attendance-trend-kpi{padding:11px;border:1px solid #e4eaf2;border-radius:10px;background:#f9fbfe}.attendance-trend-kpi strong{display:block;font-size:21px;color:#172b4d}.attendance-trend-kpi span{font-size:10px;color:#64748b}
+.attendance-trends-chart-wrap{padding:12px;border:1px solid #e8edf4;border-radius:11px}
+.attendance-trends-legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px;color:#64748b;font-size:10px}.attendance-trends-legend span{display:flex;align-items:center;gap:5px}.trend-dot{width:8px;height:8px;border-radius:50%;display:inline-block}.t-present{background:#16a36a}.t-leave{background:#e7ad36}.t-absent{background:#e05260}.t-pending{background:#94a3b8}
+.attendance-trends-chart{display:flex;align-items:flex-end;gap:5px;min-height:190px;overflow-x:auto;padding:12px 4px 2px}
+.trend-day{flex:1 0 24px;min-width:24px;display:flex;flex-direction:column;align-items:center;gap:5px;height:180px;justify-content:flex-end}
+.trend-stack{width:min(100%,34px);height:145px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:5px 5px 0 0;overflow:hidden;background:#f1f5f9}
+.trend-segment{width:100%;min-height:0}.trend-segment.present{background:#16a36a}.trend-segment.leave{background:#e7ad36}.trend-segment.absent{background:#e05260}.trend-segment.pending{background:#94a3b8}
+.trend-day-label{font-size:9px;color:#64748b}.trend-day-count{font-size:9px;color:#334155;font-weight:700}
+.attendance-trends-insight{margin-top:12px;padding:11px;border-radius:9px;background:#f3f7ff;color:#455a78;font-size:12px;line-height:1.5}
+@media(max-width:700px){.attendance-trends-card{padding:12px}.attendance-trends-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.attendance-trends-chart{min-height:170px}.trend-day{height:160px}.trend-stack{height:125px}}
 </style>
 
 <meta charset="utf-8"/>
@@ -1003,6 +1020,14 @@ body {
  <div id="employeeProfileKpis" class="employee-profile-kpis"></div>
  <div class="employee-profile-table-wrap"><table class="employee-profile-table"><thead><tr><th>Ngày</th><th>Ca</th><th>Vào / Ra</th><th>Kết quả</th><th>Giờ làm thực tế</th><th>Tỷ lệ</th><th>Đi trễ</th><th>Về sớm</th><th>Giải lao</th></tr></thead><tbody id="employeeProfileRows"><tr><td colspan="9" class="employee-profile-empty">Chọn nhân viên để xem lịch sử.</td></tr></tbody></table></div>
  <p class="employee-profile-footnote">Chỉ tính trên dữ liệu TimeAttend đã tải. Ngày sau mốc dữ liệu mới nhất được giữ là “Chưa cập nhật”, không tự quy thành vắng.</p>
+</section>
+<!-- Phase 6 — attendance trends -->
+<section class="attendance-trends-card" id="attendanceTrends">
+ <div class="attendance-trends-head"><div><span class="overview-eyebrow">ATTENDANCE TRENDS</span><h2>📈 Xu hướng chuyên cần</h2><p>Theo dõi biến động chấm công từng ngày, nhận diện ngày có tỷ lệ vắng cao.</p></div>
+ <div class="attendance-trends-controls"><label>Tháng<input type="month" id="trendMonth"></label><label>Ca<select id="trendShift"><option value="all">Tất cả ca</option><option value="day">Ca ngày</option><option value="night">Ca đêm</option></select></label></div></div>
+ <div class="attendance-trends-kpis" id="trendKpis"></div>
+ <div class="attendance-trends-chart-wrap"><div class="attendance-trends-legend"><span><i class="trend-dot t-present"></i>Có chấm công</span><span><i class="trend-dot t-leave"></i>Có phép</span><span><i class="trend-dot t-absent"></i>Vắng chưa phép</span><span><i class="trend-dot t-pending"></i>Chưa cập nhật</span></div><div id="attendanceTrendChart" class="attendance-trends-chart"><div class="emp-meta">Đang chờ dữ liệu…</div></div></div>
+ <div class="attendance-trends-insight" id="trendInsight"></div>
 </section>
 <!-- Attendance calendar heatmap -->
 <section class="attendance-calendar-card" id="attendanceCalendar" aria-labelledby="attendanceCalendarTitle">
@@ -2957,6 +2982,50 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
   ['employeeProfilePerson','employeeProfileMonth','employeeProfileShift'].forEach(id=>document.getElementById(id)?.addEventListener('change',renderEmployeeProfile));
   document.getElementById('employeeProfileExport')?.addEventListener('click',exportEmployeeProfileCsv);
 
+  // Phase 6: biểu đồ xu hướng tính tại client từ dữ liệu đã tải; không phát sinh truy vấn Cloud.
+  function renderAttendanceTrends(){
+    const monthEl=document.getElementById('trendMonth'),shiftEl=document.getElementById('trendShift');
+    const chart=document.getElementById('attendanceTrendChart'),kpis=document.getElementById('trendKpis'),insight=document.getElementById('trendInsight');
+    if(!monthEl||!chart)return;
+    const records=state.processed.records||[];
+    const latest=state.processed.latestDataDate||state.processed.todayKey||'';
+    if(!monthEl.value&&latest)monthEl.value=latest.slice(0,7);
+    const month=monthEl.value,shift=shiftEl.value;
+    const selected=records.filter(r=>String(r.attendDateKey||'').startsWith(month)&&(shift==='all'||String(r.shiftType||'').toLowerCase()===shift));
+    const groups=new Map();
+    selected.forEach(r=>{
+      const key=r.attendDateKey;if(!key)return;
+      if(!groups.has(key))groups.set(key,{present:new Set(),leave:new Set(),absent:new Set(),pending:new Set(),holiday:new Set(),all:new Set()});
+      const g=groups.get(key),id=String(r.wdNo||r.empId||r.fullName);
+      g.all.add(id);
+      if(r.isHoliday)g.holiday.add(id);
+      else if(r.isOnLeave)g.leave.add(id);
+      else if(r.isDataPending)g.pending.add(id);
+      else if(r.noShow)g.absent.add(id);
+      else if(r.scanIn||r.scanOut)g.present.add(id);
+    });
+    const days=[...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+    const sum={present:0,leave:0,absent:0,pending:0};
+    days.forEach(([,g])=>{sum.present+=g.present.size;sum.leave+=g.leave.size;sum.absent+=g.absent.size;sum.pending+=g.pending.size;});
+    const active=sum.present+sum.leave+sum.absent;
+    const attendancePct=active?sum.present/active*100:0;
+    const cards=[[days.length,'Ngày có dữ liệu'],[sum.present,'Lượt có chấm công'],[sum.leave,'Lượt nghỉ phép'],[attendancePct.toFixed(1)+'%','Tỷ lệ chấm công*']];
+    kpis.innerHTML=cards.map(x=>'<div class="attendance-trend-kpi"><strong>'+x[0]+'</strong><span>'+x[1]+'</span></div>').join('');
+    if(!days.length){chart.innerHTML='<div class="emp-meta">Không có dữ liệu trong tháng đã chọn.</div>';insight.textContent='Chưa đủ dữ liệu để phân tích xu hướng.';return;}
+    const max=Math.max(1,...days.map(([,g])=>g.all.size));
+    chart.innerHTML=days.map(([key,g])=>{
+      const total=g.all.size,scale=145/max;
+      const seg=(name,count)=>'<div class="trend-segment '+name+'" style="height:'+Math.max(0,count*scale)+'px" title="'+name+': '+count+'"></div>';
+      const d=Number(key.slice(8,10));
+      return '<div class="trend-day" title="'+key+' · Có '+g.present.size+' · Phép '+g.leave.size+' · Vắng '+g.absent.size+' · Chờ '+g.pending.size+'"><span class="trend-day-count">'+total+'</span><div class="trend-stack">'+seg('pending',g.pending.size)+seg('absent',g.absent.size)+seg('leave',g.leave.size)+seg('present',g.present.size)+'</div><span class="trend-day-label">'+d+'</span></div>';
+    }).join('');
+    const worst=days.reduce((best,item)=>{const g=item[1],rate=g.present.size+g.absent.size?g.absent.size/(g.present.size+g.absent.size):0;return !best||rate>best.rate?{key:item[0],rate,count:g.absent.size}:best;},null);
+    const last=days[days.length-1],first=days[0];
+    insight.innerHTML='Trong tháng có <strong>'+days.length+'</strong> ngày ghi nhận. Tỷ lệ chấm công* đạt <strong>'+attendancePct.toFixed(1)+'%</strong> trên các lượt có trạng thái xác định. '+(worst&&worst.count?'Ngày có tỷ lệ vắng chưa phép cao nhất trong dữ liệu: <strong>'+formatDisplayDate(worst.key)+'</strong> ('+worst.count+' trường hợp).':'Không ghi nhận vắng chưa phép trong dữ liệu đã lọc.')+' <span style="color:#8491a5">*Không tính ngày lễ và bản ghi chưa cập nhật.</span>';
+  }
+  document.getElementById('trendMonth')?.addEventListener('change',renderAttendanceTrends);
+  document.getElementById('trendShift')?.addEventListener('change',renderAttendanceTrends);
+
   function renderAll() {
     updateDateRangeAvailability();
     const allInScope = getFilteredRecords(true);
@@ -2965,6 +3034,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     renderShiftSummary(allInScope);
     renderAttendanceCalendar();
     renderEmployeeProfile();
+    renderAttendanceTrends();
     renderWorkTimeSummary(allInScope);
     renderTable(displayed, allInScope.length);
     el.resultCount.textContent = state.filters.showAll || state.filters.status !== 'all'
