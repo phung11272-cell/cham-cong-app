@@ -3003,9 +3003,10 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     const detailEl = document.getElementById('calendarDayDetail');
     if (!daysEl || !labelEl) return;
     const records = state.processed.records || [];
-    const keys = records.map(r => r.attendDateKey).filter(Boolean).sort();
+    // Không tạo mảng ngày rồi sort toàn bộ records mỗi lần dựng lịch.
+    // latestDataDate đã được tính ở processAttendanceData; chỉ quét records 1 lần bên dưới.
     if (!calendarMonth) {
-      const anchor = keys[keys.length - 1] || state.processed.todayKey;
+      const anchor = state.processed.latestDataDate || state.processed.todayKey;
       const parts = String(anchor || '').split('-').map(Number);
       calendarMonth = parts.length === 3 && parts[0] ? new Date(parts[0], parts[1]-1, 1) : new Date();
     }
