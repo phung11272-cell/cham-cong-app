@@ -5448,5 +5448,27 @@ button,.btn,input,select,textarea{touch-action:manipulation}
 .table-wrap,.summary-table-wrap,.employee-profile-table-wrap{overscroll-behavior-x:contain;scrollbar-width:thin}
 </style>
 
+
+<!-- V15.13 HOTFIX: reliable collector click + role enforcement -->
+<script>
+(()=>{'use strict';
+const USER_KEY='CHAMCONG_AUTH_USER_V143';
+function role(){try{return String(JSON.parse(sessionStorage.getItem(USER_KEY)||'null')?.role||'').trim().toLowerCase();}catch(_){return '';}}
+function applyCollectorAccess(){const r=role(),allowed=r==='admin'||r==='user';const fab=document.getElementById('ccV14Fab'),panel=document.getElementById('ccV14Panel'),upload=document.getElementById('ccV14CloudUpload');
+ if(fab){fab.hidden=!allowed;fab.disabled=false;fab.style.setProperty('pointer-events',allowed?'auto':'none','important');fab.setAttribute('aria-disabled',String(!allowed));}
+ if(panel&&!allowed){panel.classList.remove('open');panel.hidden=true;}else if(panel){panel.hidden=false;panel.classList.remove('cc-role-hidden');}
+ if(upload)upload.hidden=!allowed;
+}
+function openCollector(){const r=role();if(!['admin','user'].includes(r)){alert('Tài khoản Viewer chỉ có quyền xem, không được thu thập hoặc nhập dữ liệu.');applyCollectorAccess();return;}
+ const panel=document.getElementById('ccV14Panel');if(!panel)return;panel.hidden=false;panel.classList.remove('cc-role-hidden');panel.classList.add('open');
+ try{let log={};try{log=JSON.parse(localStorage.getItem('CHAMCONG_V14_COLLECT_LOG')||'{}')||{};}catch(_){}document.querySelectorAll('#ccV14Card .cc14source').forEach(card=>{const v=log[card.dataset.source],node=card.querySelector('.cc14status');if(v&&node)node.textContent='Nhập gần nhất: '+new Date(v.at).toLocaleString('vi-VN')+' · '+v.file;});}catch(_){}
+}
+document.addEventListener('click',e=>{const target=e.target instanceof Element?e.target.closest('#ccV14Fab'):null;if(!target)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();openCollector();},true);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',applyCollectorAccess,{once:true});else applyCollectorAccess();
+window.addEventListener('focus',applyCollectorAccess);document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyCollectorAccess();});
+setInterval(applyCollectorAccess,700);
+})();
+</script>
+
 </body>
 </html>
