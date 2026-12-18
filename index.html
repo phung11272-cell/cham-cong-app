@@ -9,7 +9,7 @@
 .employee-profile-head h2{margin:0;color:#14213d;font-size:18px}.employee-profile-head p{margin:4px 0 0;color:#64748b;font-size:12px}
 .employee-profile-filters{display:grid;grid-template-columns:minmax(220px,2fr) repeat(2,minmax(140px,1fr));gap:10px;margin-bottom:13px}
 .employee-profile-filters label{display:grid;gap:5px;color:#64748b;font-size:11px;font-weight:750}
-.employee-profile-filters select,.employee-profile-filters input{width:100%;min-height:38px;border:1px solid #dbe3ee;border-radius:9px;padding:7px 10px;background:#fff;color:#24344d;font:13px inherit}
+.employee-profile-filters select,.employee-profile-filters input{width:100%;min-height:38px;border:1px solid #dbe3ee;border-radius:9px;padding:7px 10px;background:#fff;color:#24344d;font:13px/1.4 Segoe UI,Arial,sans-serif}
 .employee-profile-status{padding:9px 11px;margin-bottom:12px;border-radius:9px;background:#f5f8fd;color:#52627b;font-size:12px}
 .employee-profile-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin-bottom:13px}
 .employee-profile-kpi{padding:12px;border:1px solid #e4eaf2;border-radius:11px;background:linear-gradient(145deg,#fff,#f8faff);min-width:0}
@@ -2964,6 +2964,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     renderKPIs(allInScope);
     renderShiftSummary(allInScope);
     renderAttendanceCalendar();
+    renderEmployeeProfile();
     renderWorkTimeSummary(allInScope);
     renderTable(displayed, allInScope.length);
     el.resultCount.textContent = state.filters.showAll || state.filters.status !== 'all'
