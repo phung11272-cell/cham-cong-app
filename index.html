@@ -2744,7 +2744,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
       await yieldToBrowser();
       const started = performance.now();
       try {
-        const result = task();
+        const result = await task();
         await yieldToBrowser();
         console.info('[ChamCong dashboard]', label, Math.round(performance.now() - started) + 'ms');
         return result;
@@ -2779,7 +2779,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     });
     await stage(99, 'Đang dựng các chỉ số tổng quan…', () => renderKPIs(allInScope));
     await stage(99, 'Đang dựng thống kê nhân sự theo ca…', () => renderShiftSummary(allInScope));
-    await stage(99, 'Đang dựng lịch chấm công…', () => renderAttendanceCalendar());
+    await stage(99, 'Đang dựng lịch chấm công…', () => renderAttendanceCalendar((done, total) => report(99, 'Đang dựng lịch chấm công… ' + done.toLocaleString('vi-VN') + '/' + total.toLocaleString('vi-VN') + ' bản ghi')));
     await stage(99, 'Đang dựng hồ sơ nhân viên…', () => renderEmployeeProfile());
     await stage(99, 'Đang dựng biểu đồ xu hướng…', () => renderAttendanceTrends());
     await stage(99, 'Đang tính tỷ lệ thời gian làm việc…', () => renderWorkTimeSummary(allInScope));
@@ -2997,35 +2997,45 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
   // Lịch tháng dùng dữ liệu đã tải ở client, không gọi thêm API/Turso.
   let calendarMonth = null;
   let calendarSelectedDay = '';
-  function renderAttendanceCalendar() {
+  async function renderAttendanceCalendar(onProgress) {
     const daysEl = document.getElementById('calendarDays');
     const labelEl = document.getElementById('calendarMonthLabel');
     const detailEl = document.getElementById('calendarDayDetail');
     if (!daysEl || !labelEl) return;
     const records = state.processed.records || [];
-    // Không tạo mảng ngày rồi sort toàn bộ records mỗi lần dựng lịch.
-    // latestDataDate đã được tính ở processAttendanceData; chỉ quét records 1 lần bên dưới.
     if (!calendarMonth) {
       const anchor = state.processed.latestDataDate || state.processed.todayKey;
       const parts = String(anchor || '').split('-').map(Number);
       calendarMonth = parts.length === 3 && parts[0] ? new Date(parts[0], parts[1]-1, 1) : new Date();
     }
     const y = calendarMonth.getFullYear(), m = calendarMonth.getMonth();
+    const monthPrefix = y+'-'+String(m+1).padStart(2,'0')+'-';
     labelEl.textContent = new Intl.DateTimeFormat('vi-VN',{month:'long',year:'numeric'}).format(calendarMonth);
     const first = new Date(y,m,1), last = new Date(y,m+1,0);
     const offset = first.getDay();
     const byDay = new Map();
-    for (const r of records) {
-      const key = r.attendDateKey;
-      if (!key || !key.startsWith(y+'-'+String(m+1).padStart(2,'0')+'-')) continue;
-      if (!byDay.has(key)) byDay.set(key,{present:new Set(),leave:new Set(),absent:new Set(),pending:new Set(),holiday:new Set(),total:new Set()});
-      const g=byDay.get(key), id=String(r.wdNo||r.fullName);
-      g.total.add(id);
-      if (r.isHoliday) g.holiday.add(id);
-      else if (r.isOnLeave) g.leave.add(id);
-      else if (r.isDataPending) g.pending.add(id);
-      else if (r.noShow) g.absent.add(id);
-      else if (r.scanIn || r.scanOut) g.present.add(id);
+    const chunkSize = 300;
+    const yieldUi = () => new Promise(resolve => {
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(resolve, 0));
+      else setTimeout(resolve, 0);
+    });
+    for (let start = 0; start < records.length; start += chunkSize) {
+      const end = Math.min(start + chunkSize, records.length);
+      for (let i = start; i < end; i++) {
+        const r = records[i];
+        const key = r.attendDateKey;
+        if (!key || !key.startsWith(monthPrefix)) continue;
+        if (!byDay.has(key)) byDay.set(key,{present:new Set(),leave:new Set(),absent:new Set(),pending:new Set(),holiday:new Set(),total:new Set()});
+        const g=byDay.get(key), id=String(r.wdNo||r.fullName);
+        g.total.add(id);
+        if (r.isHoliday) g.holiday.add(id);
+        else if (r.isOnLeave) g.leave.add(id);
+        else if (r.isDataPending) g.pending.add(id);
+        else if (r.noShow) g.absent.add(id);
+        else if (r.scanIn || r.scanOut) g.present.add(id);
+      }
+      if (onProgress) onProgress(end, records.length);
+      if (end < records.length) await yieldUi();
     }
     let html='';
     for(let i=0;i<offset;i++) html+='<div class="calendar-day outside" aria-hidden="true"></div>';
@@ -3159,7 +3169,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     const displayed = getFilteredRecords(false);
     renderKPIs(allInScope);
     renderShiftSummary(allInScope);
-    renderAttendanceCalendar();
+    renderAttendanceCalendar().catch(error => console.error('[ChamCong calendar]', error));
     renderEmployeeProfile();
     renderAttendanceTrends();
     renderWorkTimeSummary(allInScope);
@@ -4506,7 +4516,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
   });
 
 
-  document.getElementById('calendarPrev')?.addEventListener('click',()=>{calendarMonth.setMonth(calendarMonth.getMonth()-1);calendarSelectedDay='';renderAttendanceCalendar();});
+  document.getElementById('calendarPrev')?.addEventListener('click',()=>{calendarMonth.setMonth(calendarMonth.getMonth()-1);calendarSelectedDay='';renderAttendanceCalendar().catch(error=>console.error('[ChamCong calendar]',error));});
   document.getElementById('calendarNext')?.addEventListener('click',()=>{calendarMonth.setMonth(calendarMonth.getMonth()+1);calendarSelectedDay='';renderAttendanceCalendar();});
   document.getElementById('calendarDays')?.addEventListener('click',(event)=>{
     const button=event.target.closest('[data-calendar-day]');
