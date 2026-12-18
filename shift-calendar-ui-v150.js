@@ -80,9 +80,12 @@ function boot(){
   const selected=calSelect?.value||'VN68';
   document.querySelectorAll('#calendarDays [data-calendar-day]').forEach(el=>{
    const entry=data.get(el.getAttribute('data-calendar-day'),selected);if(!entry)return;
-   el.querySelector('.ccsc-shift-chip')?.remove();
-   const typ=typeOf(entry.status),chip=document.createElement('span');chip.className='ccsc-shift-chip '+typ;chip.textContent=codeOf(entry.status);chip.title=entry.label;
-   const num=el.querySelector('.day-num');if(num)num.appendChild(chip);
+   const typ=typeOf(entry.status),code=codeOf(entry.status),label=entry.label;
+   let chip=el.querySelector('.ccsc-shift-chip');
+   if(!chip){chip=document.createElement('span');const num=el.querySelector('.day-num');if(num)num.appendChild(chip);}
+   const cls='ccsc-shift-chip '+typ;if(chip.className!==cls)chip.className=cls;
+   if(chip.textContent!==code)chip.textContent=code;
+   if(chip.title!==label)chip.title=label;
   });
  }
  calSelect?.addEventListener('change',decorateAttendanceDays);
