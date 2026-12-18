@@ -4582,10 +4582,35 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
       recomputeAndRender(false);
       savePersistentData(false);
     } else {
+      // Hosted Cloud app: tuyệt đối không nạp và xử lý bộ dữ liệu mẫu lớn
+      // trước khi đăng nhập. Việc processAttendanceData() trên hàng chục nghìn
+      // dòng mẫu ngay lúc mở trang có thể khóa main thread và làm Chrome báo
+      // "Page Unresponsive", dù màn hình đăng nhập đã hiển thị.
+      const isHostedCloudApp = /^https?:$/.test(location.protocol) &&
+        !['localhost', '127.0.0.1'].includes(String(location.hostname || '').toLowerCase());
+      const hasAuthSession = (() => {
+        try {
+          return !!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143');
+        } catch (_) {
+          return false;
+        }
+      })();
+
+      if (isHostedCloudApp && !hasAuthSession) {
+        setSaveStatus('Đăng nhập để tải dữ liệu mới nhất từ Cloud', 'saved');
+        return;
+      }
+
       const restored = await restorePersistentData();
       if (!restored) {
-        loadSampleData();
-        setSaveStatus('Dữ liệu mẫu đã tải', 'saved');
+        // Chỉ nạp dữ liệu mẫu khi chạy offline/local; không dùng mẫu làm dữ liệu
+        // thay thế cho Cloud trên website production.
+        if (!isHostedCloudApp) {
+          loadSampleData();
+          setSaveStatus('Dữ liệu mẫu đã tải', 'saved');
+        } else {
+          setSaveStatus('Chưa có dữ liệu Cloud trên thiết bị này', 'error');
+        }
       }
     }
   })();
