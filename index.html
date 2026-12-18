@@ -2648,7 +2648,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
       el.graceInput.value = state.config.graceMinutes;
       el.debounceInput.value = state.config.debounceSeconds;
       renderHolidayList();
-      recomputeAndRender(false);
+      await recomputeAndRenderAfterCloud();
       setSaveStatus(`Đã khôi phục ${new Date(payload.savedAt).toLocaleString('vi-VN')}`, 'saved');
       return true;
     } catch (err) {
@@ -2720,6 +2720,47 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
       taaTickets: `TAA Ticket (${state.raw.taaTickets.length} yêu cầu)`,
     };
     recomputeAndRender();
+  }
+
+  // Render theo từng chặng sau khi đăng nhập để trình duyệt có cơ hội cập nhật UI.
+  // Không thay đổi dữ liệu nguồn hoặc luồng render thông thường của các thao tác khác.
+  async function recomputeAndRenderAfterCloud() {
+    const report = (p, label) => {
+      if (typeof window.CHAMCONG_AUTH_SYNC_PROGRESS === 'function') window.CHAMCONG_AUTH_SYNC_PROGRESS(p, label);
+    };
+    const yieldToBrowser = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    report(98, 'Đang tính toán dữ liệu chấm công…');
+    await yieldToBrowser();
+    state.processed = processAttendanceData(state.raw, state.config);
+    report(98, 'Đã tính xong công. Đang chuẩn bị bộ lọc…');
+    await yieldToBrowser();
+    renderFileBadges();
+    renderFreshnessBanner();
+    populateDateFilter();
+    populateSelectFilter(el.filterSupervisor, state.processed.supervisors, 'Tất cả quản lý', 'supervisor');
+    populateSelectFilter(el.filterRegShift, state.processed.regWorkShifts, 'Tất cả Reg Shift', 'regWorkShift');
+    el.supervisorSuggestions.innerHTML = state.processed.supervisors.map((v) => `<option value="${escapeHtml(v)}"></option>`).join('');
+    if (el.kpiViolationsSub) el.kpiViolationsSub.textContent = `Vượt quá định mức + ${state.config.graceMinutes}p`;
+    report(99, 'Đang dựng thống kê và biểu đồ…');
+    await yieldToBrowser();
+    updateDateRangeAvailability();
+    const allInScope = getFilteredRecords(true);
+    const displayed = getFilteredRecords(false);
+    renderKPIs(allInScope);
+    renderShiftSummary(allInScope);
+    await yieldToBrowser();
+    renderAttendanceCalendar();
+    renderEmployeeProfile();
+    renderAttendanceTrends();
+    await yieldToBrowser();
+    renderWorkTimeSummary(allInScope);
+    renderTable(displayed, allInScope.length);
+    el.resultCount.textContent = state.filters.showAll || state.filters.status !== 'all'
+      ? `${displayed.length} bản ghi`
+      : `${displayed.length} vượt mức / ${allInScope.length} tổng`;
+    if (!el.userListModal.classList.contains('hidden')) renderUserListModal();
+    report(100, 'Hoàn tất dựng dashboard');
+    await yieldToBrowser();
   }
 
   function recomputeAndRender(persist = true) {
