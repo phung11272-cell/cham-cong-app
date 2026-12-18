@@ -5,7 +5,7 @@ const TOKEN_KEY='CHAMCONG_AUTH_TOKEN_V143', USER_KEY='CHAMCONG_AUTH_USER_V143';
 const originalFetch=window.fetch.bind(window);
 // Storage may be blocked by browser privacy settings; keep a per-tab fallback so the login UI still initializes.
 const memoryStore=Object.create(null);
-const store={getItem(k){try{return store.getItem(k);}catch(_){return Object.prototype.hasOwnProperty.call(memoryStore,k)?memoryStore[k]:null;}},setItem(k,v){try{store.setItem(k,v);}catch(_){memoryStore[k]=String(v);}},removeItem(k){try{store.removeItem(k);}catch(_){}delete memoryStore[k];}};
+const store={getItem(k){try{return window.sessionStorage.getItem(k);}catch(_){return Object.prototype.hasOwnProperty.call(memoryStore,k)?memoryStore[k]:null;}},setItem(k,v){try{window.sessionStorage.setItem(k,v);}catch(_){memoryStore[k]=String(v);}},removeItem(k){try{window.sessionStorage.removeItem(k);}catch(_){}delete memoryStore[k];}};
 let authRequired=true, user=null, panel, statusNode, busy=false;
 const token=()=>store.getItem(TOKEN_KEY)||'';
 const save=(t,u)=>{store.setItem(TOKEN_KEY,t);store.setItem(USER_KEY,JSON.stringify(u));user=u;renderUser();};
