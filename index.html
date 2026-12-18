@@ -1030,7 +1030,7 @@ body {
  <div class="attendance-trends-insight" id="trendInsight"></div>
 </section>
 <!-- Attendance calendar heatmap -->
-<section class="attendance-calendar-card" id="attendanceCalendar" aria-labelledby="attendanceCalendarTitle">
+<section class="attendance-calendar-card" hidden style="display:none" id="attendanceCalendar" aria-labelledby="attendanceCalendarTitle">
   <div class="attendance-calendar-head">
     <div><span class="overview-eyebrow">ATTENDANCE CALENDAR</span><h2 id="attendanceCalendarTitle">🗓️ Lịch chuyên cần</h2><p>Xem nhanh tình trạng từng ngày. Chọn một ngày để lọc chi tiết bên dưới.</p></div>
     <div class="calendar-controls"><button class="btn btn-outline btn-sm" id="calendarPrev" type="button" aria-label="Tháng trước">‹</button><strong id="calendarMonthLabel">—</strong><button class="btn btn-outline btn-sm" id="calendarNext" type="button" aria-label="Tháng sau">›</button></div>
@@ -2779,7 +2779,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     });
     await stage(99, 'Đang dựng các chỉ số tổng quan…', () => renderKPIs(allInScope));
     await stage(99, 'Đang dựng thống kê nhân sự theo ca…', () => renderShiftSummary(allInScope));
-    await stage(99, 'Đang dựng lịch chấm công…', () => renderAttendanceCalendar((done, total) => report(99, 'Đang dựng lịch chấm công… ' + done.toLocaleString('vi-VN') + '/' + total.toLocaleString('vi-VN') + ' bản ghi')));
+    // Tạm bỏ qua lịch chuyên cần trong luồng đăng nhập/khôi phục Cloud để dashboard không bị kẹt.
     await stage(99, 'Đang dựng hồ sơ nhân viên…', () => renderEmployeeProfile());
     await stage(99, 'Đang dựng biểu đồ xu hướng…', () => renderAttendanceTrends());
     await stage(99, 'Đang tính tỷ lệ thời gian làm việc…', () => renderWorkTimeSummary(allInScope));
@@ -3169,7 +3169,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     const displayed = getFilteredRecords(false);
     renderKPIs(allInScope);
     renderShiftSummary(allInScope);
-    renderAttendanceCalendar().catch(error => console.error('[ChamCong calendar]', error));
+    // Tạm không dựng lịch chuyên cần khi render lại dashboard.
     renderEmployeeProfile();
     renderAttendanceTrends();
     renderWorkTimeSummary(allInScope);
@@ -4516,8 +4516,8 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
   });
 
 
-  document.getElementById('calendarPrev')?.addEventListener('click',()=>{calendarMonth.setMonth(calendarMonth.getMonth()-1);calendarSelectedDay='';renderAttendanceCalendar().catch(error=>console.error('[ChamCong calendar]',error));});
-  document.getElementById('calendarNext')?.addEventListener('click',()=>{calendarMonth.setMonth(calendarMonth.getMonth()+1);calendarSelectedDay='';renderAttendanceCalendar().catch(error=>console.error('[ChamCong calendar]',error));});
+  // Tạm vô hiệu hóa điều hướng lịch chuyên cần.
+
   document.getElementById('calendarDays')?.addEventListener('click',(event)=>{
     const button=event.target.closest('[data-calendar-day]');
     if(!button)return;
