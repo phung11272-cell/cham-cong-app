@@ -2611,6 +2611,13 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     }
   }
 
+  // Chỉ được gọi sau khi Cloud sync xác nhận thành công.
+  window.CHAMCONG_RENDER_AFTER_CLOUD_SYNC = async () => {
+    const restored = await restorePersistentData();
+    if (!restored) throw new Error('Cloud đã đồng bộ nhưng không tìm thấy dữ liệu đã lưu trên thiết bị.');
+    return true;
+  };
+
   function downloadBackup() {
     const payload = {
       app: 'ChamCongOffline', version: 1, exportedAt: new Date().toISOString(),
@@ -4596,20 +4603,17 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
         }
       })();
 
-      // Luôn khôi phục dữ liệu đã lưu trên chính thiết bị, kể cả trước đăng nhập.
-      // Trước đây return sớm khi chưa có token khiến dữ liệu IndexedDB cũ bị ẩn,
-      // làm dashboard trống dù dữ liệu vẫn còn nguyên trên máy.
-      const restored = await restorePersistentData();
-      if (!restored) {
-        // Trên website Cloud không nạp dữ liệu mẫu. Chỉ chờ đăng nhập để kéo
-        // snapshot/bản ghi thật từ Cloud; bản offline/local vẫn dùng sample như cũ.
-        if (!isHostedCloudApp) {
+      // Hosted app: tuyệt đối chưa đọc IndexedDB, chưa xử lý dữ liệu và chưa
+      // dựng dashboard trước thao tác đăng nhập/tiếp tục của người dùng.
+      // Dữ liệu Cloud chỉ được kéo sau xác thực; sau khi kéo xong mới gọi bridge
+      // bên dưới để khôi phục snapshot vào giao diện.
+      if (isHostedCloudApp) {
+        setSaveStatus('Đăng nhập để tải dữ liệu mới nhất từ Cloud', 'saved');
+      } else {
+        const restored = await restorePersistentData();
+        if (!restored) {
           loadSampleData();
           setSaveStatus('Dữ liệu mẫu đã tải', 'saved');
-        } else if (!hasAuthSession) {
-          setSaveStatus('Đăng nhập để tải dữ liệu mới nhất từ Cloud', 'saved');
-        } else {
-          setSaveStatus('Chưa có dữ liệu lưu trên thiết bị; đang chờ đồng bộ Cloud', 'saved');
         }
       }
     }
@@ -5039,9 +5043,9 @@ async function syncCycle(manual=false){return v16SyncCycle(manual);}
 
 function start(){
  makeUI();say('Cloud dùng chung đã cấu hình tự động. Đang chờ đăng nhập…');
- setTimeout(()=>syncCycle(true),2200);
- // Giảm lượt gọi Cloudflare: tự đồng bộ và kiểm tra thay đổi local mỗi 5 phút.
- setInterval(()=>syncCycle(false),300000);
+ // Không tự tải dữ liệu khi mở trang. Chỉ login/continue mới kích hoạt lượt tải đầu tiên.
+ // Sau khi người dùng vào ứng dụng, các lượt đồng bộ nền tiếp tục theo chu kỳ 5 phút.
+ setInterval(()=>{if(document.documentElement.classList.contains('cc-authenticated'))syncCycle(false);},300000);
  setInterval(async()=>{if(busy||!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143'))return;try{const p=await readLocal();if(!p)return;const j=JSON.stringify(p),fp=j.length+':'+j.slice(0,120)+':'+j.slice(-120);if(fp!==localFingerprint)await syncCycle(false);}catch(e){console.warn('[ChamCong local watch]',e);}},300000);
 }
 window.CHAMCONG_SYNC_AFTER_LOGIN=async()=>{for(let i=0;i<60&&busy;i++)await new Promise(r=>setTimeout(r,500));if(busy)throw new Error('Đồng bộ khác vẫn đang chạy. Vui lòng thử lại sau.');await syncCycle(true);return lastSyncResult;};
