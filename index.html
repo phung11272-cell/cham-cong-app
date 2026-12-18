@@ -4596,20 +4596,20 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
         }
       })();
 
-      if (isHostedCloudApp && !hasAuthSession) {
-        setSaveStatus('Đăng nhập để tải dữ liệu mới nhất từ Cloud', 'saved');
-        return;
-      }
-
+      // Luôn khôi phục dữ liệu đã lưu trên chính thiết bị, kể cả trước đăng nhập.
+      // Trước đây return sớm khi chưa có token khiến dữ liệu IndexedDB cũ bị ẩn,
+      // làm dashboard trống dù dữ liệu vẫn còn nguyên trên máy.
       const restored = await restorePersistentData();
       if (!restored) {
-        // Chỉ nạp dữ liệu mẫu khi chạy offline/local; không dùng mẫu làm dữ liệu
-        // thay thế cho Cloud trên website production.
+        // Trên website Cloud không nạp dữ liệu mẫu. Chỉ chờ đăng nhập để kéo
+        // snapshot/bản ghi thật từ Cloud; bản offline/local vẫn dùng sample như cũ.
         if (!isHostedCloudApp) {
           loadSampleData();
           setSaveStatus('Dữ liệu mẫu đã tải', 'saved');
+        } else if (!hasAuthSession) {
+          setSaveStatus('Đăng nhập để tải dữ liệu mới nhất từ Cloud', 'saved');
         } else {
-          setSaveStatus('Chưa có dữ liệu Cloud trên thiết bị này', 'error');
+          setSaveStatus('Chưa có dữ liệu lưu trên thiết bị; đang chờ đồng bộ Cloud', 'saved');
         }
       }
     }
