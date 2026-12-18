@@ -61,7 +61,7 @@ function boot(){
   }
   const tail=(7-((first.getDay()+last.getDate())%7))%7;for(let i=0;i<tail;i++)html+='<div class="ccsc-day out"></div>';
   grid.innerHTML=html;
-  foot.textContent=y===2027?'Lịch 2027 lấy trực tiếp từ 365 ngày trong Workcalendar2027_UTF8.csv. VN68/VN69/VN70 lần lượt lấy từ sheet VN168/VN169/VN170.':'Lịch 2028 là lịch dự kiến: lặp chu kỳ theo ngày tương ứng của 2027 (lệch 365 ngày) và đánh dấu ngày lễ/nghỉ bù theo lịch tham khảo. Chưa phải lịch nghỉ chính thức hoặc lịch phân ca được công ty xác nhận.';
+  foot.textContent=y===2027?'Lịch 2027 lấy trực tiếp từ 365 ngày trong Workcalendar2027_UTF8.csv. VN68/VN69/VN70 lần lượt lấy từ sheet VN168/VN169/VN170.':'Lịch 2028 là lịch dự kiến: lặp theo ngày/tháng tương ứng của 2027 (ngày 29/2 lấy mẫu 28/2) và đánh dấu ngày lễ/nghỉ bù theo lịch tham khảo. Chưa phải lịch nghỉ chính thức hoặc lịch phân ca được công ty xác nhận.';
  }
  function step(delta){let m=Number(month.value)+delta;if(m<0){m=11;year.value=String(Math.max(2027,Number(year.value)-1));}else if(m>11){m=0;year.value=String(Math.min(2028,Number(year.value)+1));}month.value=String(m);render();}
  btn.addEventListener('click',()=>{panel.classList.add('open');panel.setAttribute('aria-hidden','false');render();});
