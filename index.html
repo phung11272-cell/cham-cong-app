@@ -4517,7 +4517,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
 
 
   document.getElementById('calendarPrev')?.addEventListener('click',()=>{calendarMonth.setMonth(calendarMonth.getMonth()-1);calendarSelectedDay='';renderAttendanceCalendar().catch(error=>console.error('[ChamCong calendar]',error));});
-  document.getElementById('calendarNext')?.addEventListener('click',()=>{calendarMonth.setMonth(calendarMonth.getMonth()+1);calendarSelectedDay='';renderAttendanceCalendar();});
+  document.getElementById('calendarNext')?.addEventListener('click',()=>{calendarMonth.setMonth(calendarMonth.getMonth()+1);calendarSelectedDay='';renderAttendanceCalendar().catch(error=>console.error('[ChamCong calendar]',error));});
   document.getElementById('calendarDays')?.addEventListener('click',(event)=>{
     const button=event.target.closest('[data-calendar-day]');
     if(!button)return;
