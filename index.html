@@ -2,7 +2,30 @@
 
 <html lang="vi">
 <head>
-<style id="ccMandatoryLoginGate">html:not(.cc-authenticated) body>.app-shell{visibility:hidden!important;pointer-events:none!important}html:not(.cc-authenticated) body{overflow:hidden}html:not(.cc-authenticated) body:after{content:"Đang kiểm tra đăng nhập…";position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;background:#f4f6f9;color:#334155;font:600 16px Segoe UI,Arial,sans-serif}</style>
+<style id="ccMandatoryLoginGate">html:not(.cc-authenticated) body>.app-shell{visibility:hidden!important;pointer-events:none!important}html:not(.cc-authenticated) body{overflow:hidden}html:not(.cc-authenticated) body:after{content:"Đang kiểm tra đăng nhập…";position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;background:#f4f6f9;color:#334155;font:600 16px Segoe UI,Arial,sans-serif}
+/* Phase 5 — employee profile */
+.employee-profile-card{margin:0 0 18px;padding:18px;border:1px solid #dfe7f2;border-radius:16px;background:#fff;box-shadow:var(--shadow)}
+.employee-profile-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.employee-profile-head h2{margin:0;color:#14213d;font-size:18px}.employee-profile-head p{margin:4px 0 0;color:#64748b;font-size:12px}
+.employee-profile-filters{display:grid;grid-template-columns:minmax(220px,2fr) repeat(2,minmax(140px,1fr));gap:10px;margin-bottom:13px}
+.employee-profile-filters label{display:grid;gap:5px;color:#64748b;font-size:11px;font-weight:750}
+.employee-profile-filters select,.employee-profile-filters input{width:100%;min-height:38px;border:1px solid #dbe3ee;border-radius:9px;padding:7px 10px;background:#fff;color:#24344d;font:13px inherit}
+.employee-profile-status{padding:9px 11px;margin-bottom:12px;border-radius:9px;background:#f5f8fd;color:#52627b;font-size:12px}
+.employee-profile-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin-bottom:13px}
+.employee-profile-kpi{padding:12px;border:1px solid #e4eaf2;border-radius:11px;background:linear-gradient(145deg,#fff,#f8faff);min-width:0}
+.employee-profile-kpi strong{display:block;color:#14213d;font-size:23px;line-height:1.2}.employee-profile-kpi span{display:block;margin-top:4px;color:#64748b;font-size:10px}
+.employee-profile-table-wrap{overflow:auto;border:1px solid #e5ebf3;border-radius:11px}
+.employee-profile-table{width:100%;border-collapse:collapse;min-width:850px;font-size:12px}
+.employee-profile-table th,.employee-profile-table td{padding:9px 10px;border-bottom:1px solid #edf1f6;text-align:left;white-space:nowrap}
+.employee-profile-table th{background:#f7f9fc;color:#64748b;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+.employee-profile-table tbody tr:hover{background:#f8fbff}
+.employee-profile-empty{text-align:center!important;padding:22px!important;color:#94a3b8}
+.employee-profile-badge{display:inline-block;padding:3px 7px;border-radius:6px;font-size:10px;font-weight:750}
+.employee-profile-badge.present{background:#dcfce9;color:#13734f}.employee-profile-badge.leave{background:#fff3cd;color:#91630b}.employee-profile-badge.absent{background:#fee2e2;color:#a52c38}.employee-profile-badge.pending{background:#edf1f6;color:#58677c}.employee-profile-badge.off{background:#eeeaff;color:#6551aa}
+.employee-profile-footnote{margin:10px 0 0;color:#8491a5;font-size:10px}
+@media(max-width:900px){.employee-profile-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.employee-profile-filters{grid-template-columns:1fr 1fr}.employee-profile-filters label:first-child{grid-column:1/-1}}
+@media(max-width:480px){.employee-profile-card{padding:12px}.employee-profile-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.employee-profile-kpi strong{font-size:20px}}
+</style>
 
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
@@ -964,6 +987,22 @@ body {
 <span class="shift-summary-total" id="shiftSummaryTotal">0 nhân viên</span>
 </div>
 <div class="shift-summary-grid" id="shiftSummaryBody"><div class="emp-meta">Chưa có dữ liệu</div></div>
+</section>
+<!-- Phase 5 — employee profile -->
+<section class="employee-profile-card" id="employeeProfile" aria-labelledby="employeeProfileTitle">
+ <div class="employee-profile-head">
+  <div><span class="overview-eyebrow">EMPLOYEE PROFILE</span><h2 id="employeeProfileTitle">👤 Hồ sơ chi tiết nhân viên</h2><p>Theo dõi lịch sử chấm công, ngày công và hiệu suất theo từng nhân viên.</p></div>
+  <button class="btn btn-outline btn-sm" id="employeeProfileExport" type="button">⬇ Xuất Excel</button>
+ </div>
+ <div class="employee-profile-filters">
+  <label>Nhân viên<select id="employeeProfilePerson"><option value="all">Chọn nhân viên…</option></select></label>
+  <label>Tháng<input id="employeeProfileMonth" type="month"></label>
+  <label>Ca làm<select id="employeeProfileShift"><option value="all">Tất cả ca</option><option value="day">Ca ngày</option><option value="night">Ca đêm</option><option value="off">OFF</option></select></label>
+ </div>
+ <div id="employeeProfileStatus" class="employee-profile-status">Chọn nhân viên để xem hồ sơ.</div>
+ <div id="employeeProfileKpis" class="employee-profile-kpis"></div>
+ <div class="employee-profile-table-wrap"><table class="employee-profile-table"><thead><tr><th>Ngày</th><th>Ca</th><th>Vào / Ra</th><th>Kết quả</th><th>Giờ làm thực tế</th><th>Tỷ lệ</th><th>Đi trễ</th><th>Về sớm</th><th>Giải lao</th></tr></thead><tbody id="employeeProfileRows"><tr><td colspan="9" class="employee-profile-empty">Chọn nhân viên để xem lịch sử.</td></tr></tbody></table></div>
+ <p class="employee-profile-footnote">Chỉ tính trên dữ liệu TimeAttend đã tải. Ngày sau mốc dữ liệu mới nhất được giữ là “Chưa cập nhật”, không tự quy thành vắng.</p>
 </section>
 <!-- Attendance calendar heatmap -->
 <section class="attendance-calendar-card" id="attendanceCalendar" aria-labelledby="attendanceCalendarTitle">
@@ -2859,6 +2898,64 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
         : calendarSelectedDay+' · Không có bản ghi trong dữ liệu hiện có.';
     }
   }
+
+  // Phase 5: hồ sơ nhân viên dùng dữ liệu đã nạp trong state, không gọi thêm API/Cloud.
+  function employeeProfileRecords() {
+    const person = document.getElementById('employeeProfilePerson')?.value || 'all';
+    const month = document.getElementById('employeeProfileMonth')?.value || '';
+    const shift = document.getElementById('employeeProfileShift')?.value || 'all';
+    return (state.processed.records || []).filter(r =>
+      (person === 'all' || String(r.wdNo || r.empId || r.fullName) === person) &&
+      (!month || String(r.attendDateKey || '').startsWith(month)) &&
+      (shift === 'all' || String(r.shiftType || '').toLowerCase() === shift)
+    ).sort((a,b)=>String(a.attendDateKey||'').localeCompare(String(b.attendDateKey||'')));
+  }
+  function renderEmployeeProfile() {
+    const personEl=document.getElementById('employeeProfilePerson'),monthEl=document.getElementById('employeeProfileMonth');
+    const shiftEl=document.getElementById('employeeProfileShift'),rowsEl=document.getElementById('employeeProfileRows');
+    if(!personEl||!rowsEl)return;
+    const old=personEl.value;
+    const people=new Map();
+    (state.processed.userComparisons||[]).forEach(u=>{const id=String(u.wdNo||u.empId||u.fullName);if(id!=='undefined')people.set(id,{id,name:u.fullName||id,wd:u.wdNo||'',emp:u.empId||'',sap:u.sapId||'',supervisor:u.supervisor||'',site:u.site||''});});
+    (state.processed.records||[]).forEach(r=>{const id=String(r.wdNo||r.empId||r.fullName);if(!people.has(id))people.set(id,{id,name:r.fullName||id,wd:r.wdNo||'',emp:r.empId||'',sap:r.sapId||'',supervisor:r.supervisor||'',site:r.site||''});});
+    const sorted=[...people.values()].sort((a,b)=>a.name.localeCompare(b.name,'vi'));
+    personEl.innerHTML='<option value="all">Chọn nhân viên…</option>'+sorted.map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+' · '+escapeHtml(p.wd||p.emp||p.id)+'</option>').join('');
+    if(old&&people.has(old))personEl.value=old;
+    const latest=(state.processed.latestDataDate||'').slice(0,7);
+    if(monthEl&&!monthEl.value&&latest)monthEl.value=latest;
+    const selected=people.get(personEl.value);
+    const status=document.getElementById('employeeProfileStatus'),kpis=document.getElementById('employeeProfileKpis');
+    if(!selected){status.textContent='Chọn một nhân viên để xem hồ sơ. Tổng danh sách: '+sorted.length+' nhân viên.';kpis.innerHTML='';rowsEl.innerHTML='<tr><td colspan="9" class="employee-profile-empty">Chọn nhân viên để xem lịch sử.</td></tr>';return;}
+    const records=employeeProfileRecords();
+    const totals={present:0,leave:0,absent:0,pending:0,late:0,early:0,worked:0,scheduled:0,breaks:0,valid:0};
+    for(const r of records){
+      if(r.isOnLeave)totals.leave++;else if(r.isDataPending)totals.pending++;else if(r.noShow)totals.absent++;else if(r.scanIn||r.scanOut)totals.present++;
+      if(r.isLate)totals.late++;if(r.isEarlyLeave)totals.early++;
+      totals.breaks+=Number(r.totalBreakSec)||0;
+      const m=getWorkTimeMetrics(r);if(m?.valid){totals.worked+=m.workedSeconds;totals.scheduled+=m.scheduledSeconds;totals.valid++;}
+    }
+    const pct=totals.scheduled?Math.min(100,totals.worked/totals.scheduled*100):0;
+    status.textContent=selected.name+' · WD: '+(selected.wd||'-')+' · SAP: '+(selected.sap||'-')+' · Quản lý: '+(selected.supervisor||'-')+' · '+records.length+' bản ghi trong phạm vi lọc.';
+    const cards=[[''+totals.present,'Có chấm công'],[''+totals.leave,'Nghỉ phép'],[''+totals.absent,'Vắng chưa phép'],[''+totals.late,'Đi trễ'],[''+totals.early,'Về sớm'],[pct.toFixed(1)+'%','Tỷ lệ thời gian làm việc']];
+    kpis.innerHTML=cards.map(x=>'<div class="employee-profile-kpi"><strong>'+x[0]+'</strong><span>'+x[1]+'</span></div>').join('');
+    rowsEl.innerHTML=records.length?records.map(r=>{
+      const m=getWorkTimeMetrics(r),kind=r.isHoliday?'off':r.isOnLeave?'leave':r.isDataPending?'pending':r.noShow?'absent':(r.scanIn||r.scanOut)?'present':'pending';
+      const label=r.isHoliday?'Ngày lễ':r.isOnLeave?'Có phép':r.isDataPending?'Chưa cập nhật':r.noShow?'Vắng chưa phép':(r.scanIn||r.scanOut)?'Có chấm công':'Thiếu chấm công';
+      const shiftLabel=String(r.shiftType||'').toLowerCase()==='day'?'Ngày':String(r.shiftType||'').toLowerCase()==='night'?'Đêm':'OFF';
+      const time=v=>v?formatTimeShort(v):'—';
+      return '<tr><td><strong>'+escapeHtml(r.attendDateDisplay||formatDisplayDate(r.attendDateKey))+'</strong></td><td>'+shiftLabel+'</td><td>'+time(r.scanIn)+' → '+time(r.scanOut)+'</td><td><span class="employee-profile-badge '+kind+'">'+label+'</span></td><td>'+(m?.valid?formatWorkHours(m.workedSeconds):'—')+'</td><td>'+(m?.valid?m.percent.toFixed(1)+'%':'—')+'</td><td>'+(r.isLate?Number(r.lateMinutes||0)+' phút':'—')+'</td><td>'+(r.isEarlyLeave?Number(r.earlyLeaveMinutes||0)+' phút':'—')+'</td><td>'+formatDuration(Number(r.totalBreakSec)||0)+'</td></tr>';
+    }).join(''):'<tr><td colspan="9" class="employee-profile-empty">Không có bản ghi phù hợp bộ lọc.</td></tr>';
+  }
+  function exportEmployeeProfileCsv(){
+    const personEl=document.getElementById('employeeProfilePerson');const id=personEl?.value||'all';
+    if(id==='all'){alert('Vui lòng chọn một nhân viên trước khi xuất báo cáo.');return;}
+    const rows=employeeProfileRecords();if(!rows.length){alert('Không có dữ liệu để xuất.');return;}
+    const headers=['Ngày','WD No','Họ tên','Ca','Giờ vào','Giờ ra','Trạng thái','Giờ làm thực tế','Tỷ lệ làm việc','Đi trễ (phút)','Về sớm (phút)','Giải lao (phút)'];
+    const csv=[headers,...rows.map(r=>{const m=getWorkTimeMetrics(r);return [r.attendDateDisplay||r.attendDateKey,r.wdNo,r.fullName,r.shiftType,r.scanIn?formatTimeShort(r.scanIn):'',r.scanOut?formatTimeShort(r.scanOut):'',r.isOnLeave?'Có phép':r.isDataPending?'Chưa cập nhật':r.noShow?'Vắng chưa phép':(r.scanIn||r.scanOut)?'Có chấm công':'Thiếu chấm công',m?.valid?formatWorkHours(m.workedSeconds):'',m?.valid?m.percent.toFixed(1)+'%':'',r.isLate?r.lateMinutes:0,r.isEarlyLeave?r.earlyLeaveMinutes:0,Math.round((Number(r.totalBreakSec)||0)/60)];})].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+    const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Ho-so-cham-cong-'+id+'-'+(document.getElementById('employeeProfileMonth')?.value||'tat-ca')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  ['employeeProfilePerson','employeeProfileMonth','employeeProfileShift'].forEach(id=>document.getElementById(id)?.addEventListener('change',renderEmployeeProfile));
+  document.getElementById('employeeProfileExport')?.addEventListener('click',exportEmployeeProfileCsv);
 
   function renderAll() {
     updateDateRangeAvailability();
