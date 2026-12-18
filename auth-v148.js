@@ -23,35 +23,45 @@ const css=document.createElement('style');css.textContent='#ccAuthFab{border:0;b
 document.head.appendChild(css);
 const fab=document.createElement('button');fab.id='ccAuthFab';fab.type='button';fab.textContent='👤 Tài khoản';
 const toolbar=document.querySelector('.topbar-actions');if(toolbar)toolbar.appendChild(fab);else document.body.appendChild(fab);
-panel=document.createElement('section');panel.id='ccAuthPanel';panel.hidden=true;panel.style.setProperty('position','fixed','important');panel.style.setProperty('inset','0','important');panel.style.setProperty('z-index','2147483647','important');panel.style.setProperty('pointer-events','auto','important');panel.innerHTML='<div id="ccAuthCard"><h3>🔐 Tài khoản Chấm Công</h3><p>Đăng nhập theo quyền Admin, User hoặc Viewer. Mật khẩu không được lưu trên thiết bị.</p><div id="ccAuthUser">Chưa đăng nhập</div><div id="ccAuthLoginBox"><label for="ccAuthUsername">Tên đăng nhập</label><input id="ccAuthUsername" autocomplete="username" maxlength="80"><label for="ccAuthPassword">Mật khẩu</label><input id="ccAuthPassword" type="password" autocomplete="current-password" maxlength="128"><button id="ccAuthLogin" type="button">Đăng nhập</button></div><div id="ccAuthPasswordBox" hidden><b>🔑 Cần đổi mật khẩu lần đầu</b><label for="ccAuthCurrent">Mật khẩu hiện tại</label><input id="ccAuthCurrent" type="password" autocomplete="current-password"><label for="ccAuthNew">Mật khẩu mới (ít nhất 12 ký tự)</label><input id="ccAuthNew" type="password" autocomplete="new-password"><label for="ccAuthNew2">Nhập lại mật khẩu mới</label><input id="ccAuthNew2" type="password" autocomplete="new-password"><button id="ccAuthChange" type="button">Đổi mật khẩu</button></div><div id="ccAuthAccountBox" hidden><p style="margin:8px 0;color:#475569">Bạn có thể quản lý mật khẩu và phiên đăng nhập của chính mình.</p><button id="ccAuthShowPassword" class="secondary" type="button">🔑 Đổi mật khẩu của tôi</button><button id="ccAuthLogout" class="secondary" type="button">Đăng xuất</button></div><div id="ccAuthStatus" role="status">Đang kiểm tra trạng thái bảo mật…</div><div id="ccAuthSyncBox" aria-live="polite"><div id="ccAuthSyncTitle">☁ Đang tải dữ liệu mới nhất từ Cloud…</div><div id="ccAuthSyncTrack"><div id="ccAuthSyncBar"></div></div><div id="ccAuthSyncText">0% · Đang chuẩn bị kết nối</div><div id="ccAuthWait">Vui lòng chờ, không đóng trang hoặc tải lại ứng dụng cho đến khi hoàn tất.</div></div><div style="display:flex;justify-content:flex-end"><button id="ccAuthClose" class="secondary" type="button">Đóng</button></div></div>';
+panel=document.createElement('section');panel.id='ccAuthPanel';panel.hidden=true;panel.style.setProperty('position','fixed','important');panel.style.setProperty('inset','0','important');panel.style.setProperty('z-index','2147483647','important');panel.style.setProperty('pointer-events','auto','important');panel.innerHTML='<div id="ccAuthCard"><h3>🔐 Tài khoản Chấm Công</h3><p>Đăng nhập theo quyền Admin, User hoặc Viewer. Mật khẩu không được lưu trên thiết bị.</p><div id="ccAuthUser">Chưa đăng nhập</div><div id="ccAuthLoginBox"><label for="ccAuthUsername">Tên đăng nhập</label><input id="ccAuthUsername" autocomplete="username" maxlength="80"><label for="ccAuthPassword">Mật khẩu</label><input id="ccAuthPassword" type="password" autocomplete="current-password" maxlength="128"><button id="ccAuthLogin" type="button">Đăng nhập</button></div><div id="ccAuthPasswordBox" hidden><b>🔑 Cần đổi mật khẩu lần đầu</b><label for="ccAuthCurrent">Mật khẩu hiện tại</label><input id="ccAuthCurrent" type="password" autocomplete="current-password"><label for="ccAuthNew">Mật khẩu mới (ít nhất 12 ký tự)</label><input id="ccAuthNew" type="password" autocomplete="new-password"><label for="ccAuthNew2">Nhập lại mật khẩu mới</label><input id="ccAuthNew2" type="password" autocomplete="new-password"><button id="ccAuthChange" type="button">Đổi mật khẩu</button></div><div id="ccAuthAccountBox" hidden><p style="margin:8px 0;color:#475569">Phiên đăng nhập đã được xác minh. Bấm nút bên dưới để tải dữ liệu Cloud mới nhất.</p><button id="ccAuthContinue" type="button">☁ Tải dữ liệu và vào ứng dụng</button><button id="ccAuthShowPassword" class="secondary" type="button">🔑 Đổi mật khẩu của tôi</button><button id="ccAuthLogout" class="secondary" type="button">Đăng xuất</button></div><div id="ccAuthStatus" role="status">Đang kiểm tra trạng thái bảo mật…</div><div id="ccAuthSyncBox" aria-live="polite"><div id="ccAuthSyncTitle">☁ Đang tải dữ liệu mới nhất từ Cloud…</div><div id="ccAuthSyncTrack"><div id="ccAuthSyncBar"></div></div><div id="ccAuthSyncText">0% · Đang chuẩn bị kết nối</div><div id="ccAuthWait">Vui lòng chờ, không đóng trang hoặc tải lại ứng dụng cho đến khi hoàn tất.</div></div><div style="display:flex;justify-content:flex-end"><button id="ccAuthClose" class="secondary" type="button">Đóng</button></div></div>';
 document.body.appendChild(panel);panel.querySelectorAll('*').forEach(node=>node.style.setProperty('pointer-events','auto','important'));panel.querySelectorAll('input').forEach(input=>{input.style.setProperty('user-select','text','important');input.style.setProperty('-webkit-user-select','text','important');input.style.setProperty('pointer-events','auto','important');input.style.setProperty('position','relative','important');input.style.setProperty('z-index','2147483647','important');input.disabled=false;input.readOnly=false;});statusNode=el('ccAuthStatus');renderUser();
 fab.onclick=()=>show(false);el('ccAuthClose').onclick=hide;el('ccAuthUsername').addEventListener('click',e=>{e.stopPropagation();});el('ccAuthPassword').addEventListener('click',e=>{e.stopPropagation();});
-el('ccAuthLogin').onclick=login;el('ccAuthChange').onclick=changePassword;el('ccAuthLogout').onclick=logout;el('ccAuthShowPassword').onclick=()=>{el('ccAuthAccountBox').hidden=true;el('ccAuthPasswordBox').hidden=false;el('ccAuthCurrent').value='';el('ccAuthNew').value='';el('ccAuthNew2').value='';say('Nhập mật khẩu hiện tại và mật khẩu mới (ít nhất 12 ký tự).');};
+el('ccAuthLogin').onclick=login;el('ccAuthContinue').onclick=continueLogin;el('ccAuthChange').onclick=changePassword;el('ccAuthLogout').onclick=logout;el('ccAuthShowPassword').onclick=()=>{el('ccAuthAccountBox').hidden=true;el('ccAuthPasswordBox').hidden=false;el('ccAuthCurrent').value='';el('ccAuthNew').value='';el('ccAuthNew2').value='';say('Nhập mật khẩu hiện tại và mật khẩu mới (ít nhất 12 ký tự).');};
 document.documentElement.classList.add('cc-auth-ui-ready');
 }
 async function raw(path,method='GET',body=null,bearer=true){const headers={};if(body!==null)headers['Content-Type']='application/json';if(bearer&&token())headers.Authorization='Bearer '+token();const r=await originalFetch(WORKER+path,{method,headers,body:body===null?undefined:JSON.stringify(body),cache:'no-store'});const d=await r.json().catch(()=>({error:'Phản hồi máy chủ không hợp lệ.'}));if(!r.ok){const e=new Error(d.message||d.error||('HTTP '+r.status));e.status=r.status;throw e;}return d;}
-async function login(){if(busy)return;busy=true;try{say('Đang xác thực…');const d=await raw('/api/auth/login','POST',{username:el('ccAuthUsername').value.trim(),password:el('ccAuthPassword').value,deviceLabel:(navigator.userAgent||'Browser').slice(0,70)},false);save(d.token,d.user);el('ccAuthPassword').value='';if(d.user.forcePasswordChange){document.documentElement.classList.remove('cc-authenticated');show(true);say('Đăng nhập lần đầu: vui lòng đổi mật khẩu tạm thời.');}else{document.documentElement.classList.add('cc-authenticated');say('Đăng nhập thành công. Đang tải dữ liệu mới nhất…');syncProgress(1,'Đang kết nối máy chủ Cloud');await finishLogin();}}catch(e){say(e.message,true);}finally{busy=false;}}
+async function login(){if(busy)return;busy=true;try{say('Đang xác thực…');const d=await raw('/api/auth/login','POST',{username:el('ccAuthUsername').value.trim(),password:el('ccAuthPassword').value,deviceLabel:(navigator.userAgent||'Browser').slice(0,70)},false);save(d.token,d.user);el('ccAuthPassword').value='';if(d.user.forcePasswordChange){document.documentElement.classList.remove('cc-authenticated');show(true);say('Đăng nhập lần đầu: vui lòng đổi mật khẩu tạm thời.');}else{document.documentElement.classList.add('cc-authenticated');say('Đăng nhập thành công. Đang tải dữ liệu mới nhất…');syncProgress(1,'Đang kết nối máy chủ Cloud');await finishLogin();}}catch(e){document.documentElement.classList.remove('cc-authenticated');show(true);say(e.message,true);}finally{busy=false;}}
 async function finishLogin(){
- if(user&&user.forcePasswordChange){show(true);return;}
- if(typeof window.CHAMCONG_SYNC_AFTER_LOGIN==='function'){show(true);syncProgress(1,'Đang chuẩn bị tải dữ liệu. Vui lòng chờ…');say('Đăng nhập thành công. Đang tải dữ liệu mới nhất về thiết bị; vui lòng chờ.');}
+ if(user&&user.forcePasswordChange){show(true);return false;}
+ show(true);
+ syncProgress(1,'Đang kết nối máy chủ Cloud');
+ say('Đã xác thực. Đang tải dữ liệu mới nhất từ Cloud…');
  const pull=window.CHAMCONG_SYNC_AFTER_LOGIN;
- if(typeof pull==='function'){
-  const result=await pull();
-  if(result&&result.ok&&result.updatedLocal){
-   const reloadKey='CHAMCONG_AUTH_RELOAD_AFTER_PULL_V143';
-   if(store.getItem(reloadKey)!=='1'){
-    store.setItem(reloadKey,'1');
-    say('Đã nhận dữ liệu mới nhất. Đang tải lại ứng dụng một lần để nạp dữ liệu…');
-    location.reload();return;
-   }
-   store.removeItem(reloadKey);
-  }else{
-   store.removeItem('CHAMCONG_AUTH_RELOAD_AFTER_PULL_V143');
-  }
-  if(result&&!result.ok&&result.error){document.documentElement.classList.remove('cc-authenticated');show(true);say('Đăng nhập thành công nhưng cần xử lý đồng bộ trước khi vào ứng dụng: '+result.error,true);return;}
-  else if(result&&!result.ok)say('Đã đăng nhập. Chưa tải được dữ liệu cloud; hãy kiểm tra cấu hình đồng bộ.',true);
+ if(typeof pull!=='function')throw new Error('Không tìm thấy bộ đồng bộ Cloud của ứng dụng.');
+ const result=await pull();
+ if(!result||!result.ok){
+  document.documentElement.classList.remove('cc-authenticated');
+  show(true);
+  throw new Error((result&&result.error)||'Chưa tải và xác minh được dữ liệu Cloud. Vui lòng thử lại.');
  }
- if(el('ccAuthSyncBox'))el('ccAuthSyncBox').classList.remove('active');panel.hidden=true;
+ syncProgress(98,'Đã tải Cloud. Đang dựng dashboard…');
+ if(typeof window.CHAMCONG_RENDER_AFTER_CLOUD_SYNC!=='function')throw new Error('Không tìm thấy bộ nạp dữ liệu sau đồng bộ.');
+ await window.CHAMCONG_RENDER_AFTER_CLOUD_SYNC();
+ syncProgress(100,'Hoàn tất. Dữ liệu đã sẵn sàng');
+ say('Đăng nhập và tải dữ liệu thành công.');
+ if(el('ccAuthSyncBox'))el('ccAuthSyncBox').classList.remove('active');
+ panel.hidden=true;
+ return true;
+}
+async function continueLogin(){
+ if(busy)return;busy=true;
+ try{
+  document.documentElement.classList.add('cc-authenticated');
+  await finishLogin();
+ }catch(e){
+  document.documentElement.classList.remove('cc-authenticated');
+  show(true);say(e.message,true);
+ }finally{busy=false;}
 }
 async function changePassword(){const a=el('ccAuthNew').value,b=el('ccAuthNew2').value;if(a.length<12)return say('Mật khẩu mới phải có ít nhất 12 ký tự.',true);if(a!==b)return say('Hai mật khẩu mới không khớp.',true);try{await raw('/api/auth/password','POST',{currentPassword:el('ccAuthCurrent').value,newPassword:a});user.forcePasswordChange=false;store.setItem(USER_KEY,JSON.stringify(user));el('ccAuthPasswordBox').hidden=true;el('ccAuthAccountBox').hidden=false;document.documentElement.classList.add('cc-authenticated');say('Đổi mật khẩu thành công.');await finishLogin();}catch(e){say(e.message,true);}}
 async function logout(){try{if(token())await raw('/api/auth/logout','POST',{});}catch(_){}clear();document.documentElement.classList.remove('cc-authenticated');show(true);say(authRequired?'Đã đăng xuất. Cần đăng nhập để tiếp tục.':'Đã đăng xuất.');}
@@ -79,9 +89,11 @@ async function initialize(){
    say('Tài khoản cần đổi mật khẩu lần đầu.',true);
    return;
   }
-  document.documentElement.classList.add('cc-authenticated');
-  say('Đã xác minh phiên. Đang tải dữ liệu mới nhất…');
-  await finishLogin();
+  // Không tự kéo dữ liệu khi vừa mở trang, kể cả token phiên còn hiệu lực.
+  // Người dùng chủ động bấm "Tải dữ liệu và vào ứng dụng".
+  document.documentElement.classList.remove('cc-authenticated');
+  show(true);
+  say('Đã xác minh phiên đăng nhập. Bấm "Tải dữ liệu và vào ứng dụng" để tải Cloud.');
  }catch(e){
   clear();
   document.documentElement.classList.remove('cc-authenticated');
