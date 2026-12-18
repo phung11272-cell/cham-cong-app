@@ -4820,7 +4820,7 @@ async function readLegacySnapshot(){
 
 async function legacySyncCycle(manual=false){
  lastSyncResult={ok:false,updatedLocal:false};
- if(!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143')){if(manual)say('Vui lòng đăng nhập trước khi đồng bộ.',true);return lastSyncResult;}
+ if(!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143')||!document.documentElement.classList.contains('cc-authenticated')){if(manual)say('Vui lòng đăng nhập và bấm tải dữ liệu trước khi đồng bộ.',true);return lastSyncResult;}
  if(busy)return lastSyncResult;
  busy=true;if(syncNowBtn)syncNowBtn.disabled=true;
  try{
@@ -5046,7 +5046,7 @@ function start(){
  // Không tự tải dữ liệu khi mở trang. Chỉ login/continue mới kích hoạt lượt tải đầu tiên.
  // Sau khi người dùng vào ứng dụng, các lượt đồng bộ nền tiếp tục theo chu kỳ 5 phút.
  setInterval(()=>{if(document.documentElement.classList.contains('cc-authenticated'))syncCycle(false);},300000);
- setInterval(async()=>{if(busy||!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143'))return;try{const p=await readLocal();if(!p)return;const j=JSON.stringify(p),fp=j.length+':'+j.slice(0,120)+':'+j.slice(-120);if(fp!==localFingerprint)await syncCycle(false);}catch(e){console.warn('[ChamCong local watch]',e);}},300000);
+ setInterval(async()=>{if(busy||!document.documentElement.classList.contains('cc-authenticated')||!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143'))return;try{const p=await readLocal();if(!p)return;const j=JSON.stringify(p),fp=j.length+':'+j.slice(0,120)+':'+j.slice(-120);if(fp!==localFingerprint)await syncCycle(false);}catch(e){console.warn('[ChamCong local watch]',e);}},300000);
 }
 window.CHAMCONG_SYNC_AFTER_LOGIN=async()=>{for(let i=0;i<60&&busy;i++)await new Promise(r=>setTimeout(r,500));if(busy)throw new Error('Đồng bộ khác vẫn đang chạy. Vui lòng thử lại sau.');await syncCycle(true);return lastSyncResult;};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
