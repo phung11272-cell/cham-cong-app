@@ -40,8 +40,8 @@ const projectedHolidays={
 };
 const rows2028=[];
 for(let t=Date.UTC(2028,0,1);t<=Date.UTC(2028,11,31);t+=86400000){
- const d=new Date(t),key=fmt(d),sourceKey=fmt(new Date(t-365*86400000));
- const vals=(lookup.get(sourceKey)||lookup.get('2027-01-01')||[]).slice();
+ const d=new Date(t),key=fmt(d),sourceKey='2027-'+key.slice(5),safeSourceKey=key==='2028-02-29'?'2027-02-28':sourceKey;
+ const vals=(lookup.get(safeSourceKey)||lookup.get('2027-01-01')||[]).slice();
  const holiday=projectedHolidays[key];
  if(holiday){const v=holiday.startsWith('Nghỉ bù')?'Nghỉ bù (Substituted Holiday)':'Nghỉ lễ (Public Holiday)';for(let i=0;i<vals.length;i++) vals[i]=v;}
  rows2028.push([key,...vals]);
