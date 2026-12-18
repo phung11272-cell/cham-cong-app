@@ -5208,5 +5208,84 @@ setTimeout(check,900);setInterval(check,60000);
 <script src="./data-overview-v147.js?v=14.7"></script>
 <script src="./audit-center-v148.js?v=14.8"></script>
 <script src="./role-ui-v149.js?v=15.9"></script>
+
+<style id="ccMobileResponsiveV1">
+/* Mobile-first usability pass: phone widths, touch targets, readable data */
+html{ -webkit-text-size-adjust:100%; }
+body{overflow-x:hidden}
+img,svg,canvas{max-width:100%}
+button,.btn,input,select,textarea{touch-action:manipulation}
+@media(max-width:768px){
+  .app-shell{width:100%;max-width:none;margin:0;padding:12px 12px calc(28px + env(safe-area-inset-bottom))}
+  .topbar{align-items:flex-start;gap:10px;margin-bottom:14px}
+  .topbar-brand{gap:9px;min-width:0;flex:1}
+  .brand-icon{width:38px;height:38px;flex:0 0 38px;font-size:19px}
+  .topbar h1{font-size:17px;line-height:1.25}
+  .subtitle{font-size:11px;line-height:1.35}
+  .topbar-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .topbar-actions button,.topbar-actions .btn{min-height:42px;justify-content:center;padding:8px 9px;font-size:12px;white-space:normal}
+  .toolbar{gap:7px;flex-wrap:wrap}
+  .toolbar button,.toolbar .btn,button{min-height:40px}
+  .kpi-grid,.summary-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .kpi-card,.summary-kpi{min-width:0;padding:11px}
+  .kpi-card strong,.summary-kpi strong{font-size:20px}
+  .upload-grid,.config-grid-inline,.summary-grid{grid-template-columns:1fr}
+  .upload-panel,.config-card,.table-card,.shift-summary-card,.attendance-calendar-card{margin-bottom:12px}
+  .filter-group,.filter-search,.date-range-filter{width:100%;min-width:0}
+  .filter-group input,.filter-group select,.filter-search input,.date-range-filter input,.date-range-filter select{width:100%;min-height:42px;font-size:16px}
+  input,select,textarea{font-size:16px!important;max-width:100%}
+  .section-title{font-size:16px;line-height:1.3}
+  .shift-summary-head,.summary-head{align-items:flex-start;gap:8px;flex-wrap:wrap}
+  .shift-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .shift-card{min-width:0;padding:11px}
+  .shift-card-metrics{gap:6px;flex-wrap:wrap}
+  .summary-actions{width:100%;display:flex;flex-wrap:wrap;gap:7px}
+  .summary-actions button{flex:1 1 130px}
+  .summary-table-wrap,.table-wrap,.employee-profile-table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{font-size:12px}
+  table th,table td{padding:8px 9px}
+  .mini-table{min-width:620px}
+  .summary-table{min-width:680px}
+  .attendance-calendar-card,.employee-profile-card,.attendance-trends-card{padding:12px;border-radius:13px}
+  .employee-profile-filters{grid-template-columns:1fr;gap:8px}
+  .employee-profile-filters label:first-child{grid-column:auto}
+  .employee-profile-filters select,.employee-profile-filters input{min-height:42px;font-size:16px}
+  .employee-profile-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .employee-profile-kpi{padding:10px}
+  .employee-profile-kpi strong{font-size:19px}
+  .attendance-trends-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .attendance-trends-controls label{min-width:0}
+  .attendance-trends-controls input,.attendance-trends-controls select{width:100%;min-height:42px;font-size:16px}
+  .attendance-trends-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .attendance-trend-kpi{padding:9px;min-width:0}
+  .attendance-trend-kpi strong{font-size:19px}
+  .attendance-trends-chart-wrap{padding:8px}
+  .attendance-trends-chart{overflow-x:auto;overscroll-behavior-x:contain}
+  .calendar-weekdays,.calendar-days{gap:3px}
+  .calendar-day{min-width:0;min-height:54px;padding:4px 2px}
+  .calendar-day .day-num{font-size:10px}
+  .calendar-day .day-counts span{font-size:7px}
+  #ccV149Panel{position:fixed!important;left:10px!important;right:10px!important;top:12px!important;bottom:auto!important;width:auto!important;max-width:none!important;max-height:calc(100dvh - 24px);overflow:auto;z-index:100000!important}
+}
+@media(max-width:480px){
+  .app-shell{padding-left:9px;padding-right:9px}
+  .topbar-actions{grid-template-columns:1fr 1fr}
+  .kpi-grid,.summary-kpis{gap:6px}
+  .kpi-card,.summary-kpi{padding:9px}
+  .shift-summary-grid{grid-template-columns:1fr 1fr}
+  .attendance-trends-controls{grid-template-columns:1fr 1fr}
+  .attendance-trend-kpi span,.employee-profile-kpi span{font-size:9px}
+  .summary-bars{overflow:hidden}
+}
+@media(max-width:360px){
+  .topbar h1{font-size:15px}
+  .app-shell{padding-left:7px;padding-right:7px}
+  .shift-summary-grid{grid-template-columns:1fr}
+  .topbar-actions{grid-template-columns:1fr}
+}
+/* Keep wide data readable without forcing the entire page wider than the phone */
+.table-wrap,.summary-table-wrap,.employee-profile-table-wrap{overscroll-behavior-x:contain;scrollbar-width:thin}
+</style>
+
 </body>
 </html>
