@@ -1,8 +1,9 @@
 {
   "app": "ChamCong",
-  "latestVersion": "15.11",
-  "releaseDate": "2026-12-17",
+  "latestVersion": "15.12",
+  "releaseDate": "2026-12-18",
   "notes": [
+    "V15.12: Thêm lịch ca làm việc 2027–2028 chỉ xem; hiển thị mã ca trong từng ngày của Lịch chuyên cần; ánh xạ VN168/VN169/VN170 sang VN68/VN69/VN70.",
     "V15.11: Không ghi audit log cho lô đồng bộ không có thay đổi; cập nhật dấu thời gian Cloud khi Admin xóa dữ liệu để các thiết bị nhận được thay đổi.",
     "V15.11: Đồng bộ nhanh — bỏ qua tải lại 5 bộ dữ liệu khi dữ liệu thiết bị và Cloud không đổi; trạng thái đồng bộ nhẹ không quét COUNT toàn bảng.",
     "V15.10: Mở bảng thống kê nhân sự theo Reg Work Shift cho mọi vai trò chỉ xem.",
