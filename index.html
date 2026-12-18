@@ -2724,41 +2724,72 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
 
   // Render theo từng chặng sau khi đăng nhập để trình duyệt có cơ hội cập nhật UI.
   // Không thay đổi dữ liệu nguồn hoặc luồng render thông thường của các thao tác khác.
+  // Render theo từng chặng nhỏ sau khi tải Cloud. Mỗi bước đều cập nhật tiến độ
+  // và nhường quyền cho trình duyệt để tránh cảm giác bị treo ở 99%.
   async function recomputeAndRenderAfterCloud() {
     const report = (p, label) => {
-      if (typeof window.CHAMCONG_AUTH_SYNC_PROGRESS === 'function') window.CHAMCONG_AUTH_SYNC_PROGRESS(p, label);
+      if (typeof window.CHAMCONG_AUTH_SYNC_PROGRESS === 'function') {
+        window.CHAMCONG_AUTH_SYNC_PROGRESS(p, label);
+      }
     };
-    const yieldToBrowser = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
-    report(98, 'Đang tính toán dữ liệu chấm công…');
-    await yieldToBrowser();
-    state.processed = processAttendanceData(state.raw, state.config);
-    report(98, 'Đã tính xong công. Đang chuẩn bị bộ lọc…');
-    await yieldToBrowser();
-    renderFileBadges();
-    renderFreshnessBanner();
-    populateDateFilter();
-    populateSelectFilter(el.filterSupervisor, state.processed.supervisors, 'Tất cả quản lý', 'supervisor');
-    populateSelectFilter(el.filterRegShift, state.processed.regWorkShifts, 'Tất cả Reg Shift', 'regWorkShift');
-    el.supervisorSuggestions.innerHTML = state.processed.supervisors.map((v) => `<option value="${escapeHtml(v)}"></option>`).join('');
-    if (el.kpiViolationsSub) el.kpiViolationsSub.textContent = `Vượt quá định mức + ${state.config.graceMinutes}p`;
-    report(99, 'Đang dựng thống kê và biểu đồ…');
-    await yieldToBrowser();
-    updateDateRangeAvailability();
-    const allInScope = getFilteredRecords(true);
-    const displayed = getFilteredRecords(false);
-    renderKPIs(allInScope);
-    renderShiftSummary(allInScope);
-    await yieldToBrowser();
-    renderAttendanceCalendar();
-    renderEmployeeProfile();
-    renderAttendanceTrends();
-    await yieldToBrowser();
-    renderWorkTimeSummary(allInScope);
-    renderTable(displayed, allInScope.length);
-    el.resultCount.textContent = state.filters.showAll || state.filters.status !== 'all'
-      ? `${displayed.length} bản ghi`
-      : `${displayed.length} vượt mức / ${allInScope.length} tổng`;
-    if (!el.userListModal.classList.contains('hidden')) renderUserListModal();
+    const yieldToBrowser = () => new Promise(resolve => {
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => setTimeout(resolve, 0));
+      } else {
+        setTimeout(resolve, 0);
+      }
+    });
+    const stage = async (p, label, task) => {
+      report(p, label);
+      await yieldToBrowser();
+      const started = performance.now();
+      try {
+        const result = task();
+        await yieldToBrowser();
+        console.info('[ChamCong dashboard]', label, Math.round(performance.now() - started) + 'ms');
+        return result;
+      } catch (error) {
+        console.error('[ChamCong dashboard] Lỗi tại bước: ' + label, error);
+        report(p, 'Lỗi khi ' + label.toLowerCase());
+        throw new Error(label + ': ' + (error && error.message ? error.message : String(error)));
+      }
+    };
+
+    await stage(98, 'Đang tính toán dữ liệu chấm công…', () => {
+      state.processed = processAttendanceData(state.raw, state.config);
+    });
+    await stage(98, 'Đang cập nhật thông tin file và dữ liệu…', () => {
+      renderFileBadges();
+      renderFreshnessBanner();
+    });
+    await stage(98, 'Đang chuẩn bị bộ lọc ngày và ca…', () => {
+      populateDateFilter();
+      populateSelectFilter(el.filterSupervisor, state.processed.supervisors, 'Tất cả quản lý', 'supervisor');
+      populateSelectFilter(el.filterRegShift, state.processed.regWorkShifts, 'Tất cả Reg Shift', 'regWorkShift');
+      el.supervisorSuggestions.innerHTML = state.processed.supervisors
+        .map(v => `<option value="${escapeHtml(v)}"></option>`).join('');
+      if (el.kpiViolationsSub) el.kpiViolationsSub.textContent = `Vượt quá định mức + ${state.config.graceMinutes}p`;
+      updateDateRangeAvailability();
+    });
+
+    let allInScope, displayed;
+    await stage(99, 'Đang lọc dữ liệu thống kê…', () => {
+      allInScope = getFilteredRecords(true);
+      displayed = getFilteredRecords(false);
+    });
+    await stage(99, 'Đang dựng các chỉ số tổng quan…', () => renderKPIs(allInScope));
+    await stage(99, 'Đang dựng thống kê nhân sự theo ca…', () => renderShiftSummary(allInScope));
+    await stage(99, 'Đang dựng lịch chấm công…', () => renderAttendanceCalendar());
+    await stage(99, 'Đang dựng hồ sơ nhân viên…', () => renderEmployeeProfile());
+    await stage(99, 'Đang dựng biểu đồ xu hướng…', () => renderAttendanceTrends());
+    await stage(99, 'Đang tính tỷ lệ thời gian làm việc…', () => renderWorkTimeSummary(allInScope));
+    await stage(99, 'Đang dựng bảng chi tiết chấm công…', () => {
+      renderTable(displayed, allInScope.length);
+      el.resultCount.textContent = state.filters.showAll || state.filters.status !== 'all'
+        ? `${displayed.length} bản ghi`
+        : `${displayed.length} vượt mức / ${allInScope.length} tổng`;
+      if (!el.userListModal.classList.contains('hidden')) renderUserListModal();
+    });
     report(100, 'Hoàn tất dựng dashboard');
     await yieldToBrowser();
   }
