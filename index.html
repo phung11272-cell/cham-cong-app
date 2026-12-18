@@ -2848,15 +2848,15 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     },0);
     const workedSeconds=Math.max(0,presentSeconds-breakSeconds);
     const scheduledSeconds=(day?630:615)*60;
-    return {eligible:true,valid:true,presentSeconds,breakSeconds,workedSeconds,scheduledSeconds,percent:workedSeconds/scheduledSeconds*100};
+    return {eligible:true,valid:true,presentSeconds,breakSeconds,workedSeconds,scheduledSeconds,percent:Math.min(100,workedSeconds/scheduledSeconds*100)};
   }
   const formatWorkHours=seconds=>{const m=Math.round((Number(seconds)||0)/60);return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'p';};
   function renderWorkTimeSummary(records) {
     if(!el.workTimeBody)return;const employees=new Map();let overallWorked=0,overallScheduled=0,includedShifts=0,excludedShifts=0;
     for(const r of records){const m=getWorkTimeMetrics(r);if(!m||!m.eligible)continue;const key=String(r.wdNo||r.empId||r.fullName);if(!employees.has(key))employees.set(key,{wdNo:r.wdNo||'',name:r.fullName||'',shifts:0,scheduled:0,breaks:0,worked:0});if(!m.valid){excludedShifts++;continue;}const e=employees.get(key);e.shifts++;e.scheduled+=m.scheduledSeconds;e.breaks+=m.breakSeconds;e.worked+=m.workedSeconds;includedShifts++;overallScheduled+=m.scheduledSeconds;overallWorked+=m.workedSeconds;}
     const rows=Array.from(employees.values()).filter(e=>e.shifts).sort((a,b)=>(b.worked/Math.max(1,b.scheduled))-(a.worked/Math.max(1,a.scheduled))||a.name.localeCompare(b.name,'vi'));
-    const pct=overallScheduled?overallWorked/overallScheduled*100:0;el.workTimeOverall.textContent=pct.toFixed(1)+'%';
-    el.workTimeBody.innerHTML=rows.length?rows.map(e=>{const rate=e.scheduled?e.worked/e.scheduled*100:0;return '<tr><td>'+escapeHtml(e.name)+'</td><td>'+escapeHtml(e.wdNo)+'</td><td>'+e.shifts+'</td><td>'+formatWorkHours(e.scheduled)+'</td><td>'+formatWorkHours(e.breaks)+'</td><td><strong>'+formatWorkHours(e.worked)+'</strong></td><td><strong>'+rate.toFixed(1)+'%</strong><div style="height:6px;background:var(--border);border-radius:8px;overflow:hidden;margin-top:5px"><span style="display:block;height:100%;width:'+Math.max(0,Math.min(100,rate))+'%;background:var(--success,#16a34a)"></span></div></td></tr>';}).join(''):'<tr><td colspan="7" class="emp-meta">Chưa có ca đủ giờ vào và giờ ra trong khoảng đang lọc</td></tr>';
+    const pct=overallScheduled?Math.min(100,overallWorked/overallScheduled*100):0;el.workTimeOverall.textContent=pct.toFixed(1)+'%';
+    el.workTimeBody.innerHTML=rows.length?rows.map(e=>{const rate=e.scheduled?Math.min(100,e.worked/e.scheduled*100):0;return '<tr><td>'+escapeHtml(e.name)+'</td><td>'+escapeHtml(e.wdNo)+'</td><td>'+e.shifts+'</td><td>'+formatWorkHours(e.scheduled)+'</td><td>'+formatWorkHours(e.breaks)+'</td><td><strong>'+formatWorkHours(e.worked)+'</strong></td><td><strong>'+rate.toFixed(1)+'%</strong><div style="height:6px;background:var(--border);border-radius:8px;overflow:hidden;margin-top:5px"><span style="display:block;height:100%;width:'+Math.max(0,Math.min(100,rate))+'%;background:var(--success,#16a34a)"></span></div></td></tr>';}).join(''):'<tr><td colspan="7" class="emp-meta">Chưa có ca đủ giờ vào và giờ ra trong khoảng đang lọc</td></tr>';
     if(el.workTimeNote)el.workTimeNote.textContent='Đã tính '+includedShifts+' ca đủ Scan In/Scan Out; bỏ qua '+excludedShifts+' ca thiếu giờ hoặc không hợp lệ. Ca ngày lấy 630 phút = 100%; ca đêm lấy 615 phút = 100%. Làm thực tế tính trong khung 07:00–19:00 hoặc 19:00–07:00, trừ giải lao.';
   }
   function renderKPIs(records) {
@@ -4246,11 +4246,11 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
       workIncluded++;workScheduled+=m.scheduledSeconds;workBreak+=m.breakSeconds;workWorked+=m.workedSeconds;
     }
     const workRows=[...workPeople.values()].filter(p=>p.shifts).sort((a,b)=>(b.worked/b.scheduled)-(a.worked/a.scheduled)||a.fullName.localeCompare(b.fullName,'vi'));
-    const overallRate=workScheduled?workWorked/workScheduled*100:0;
+    const overallRate=workScheduled?Math.min(100,workWorked/workScheduled*100):0;
     document.getElementById('summaryWorkOverall').textContent=overallRate.toFixed(1)+'%';
     document.getElementById('summaryWorkMeta').textContent='Tính '+workIncluded+' ca · Bỏ qua '+workExcluded+' ca thiếu dữ liệu';
     document.getElementById('summaryWorkTimeBody').innerHTML=workRows.length?workRows.map(p=>{
-      const rate=p.scheduled?p.worked/p.scheduled*100:0;
+      const rate=p.scheduled?Math.min(100,p.worked/p.scheduled*100):0;
       return '<tr><td>'+escapeHtml(p.wdNo)+'</td><td>'+escapeHtml(p.fullName)+'</td><td>'+p.shifts+'</td><td>'+formatWorkHours(p.scheduled)+'</td><td>'+formatWorkHours(p.breaks)+'</td><td><b>'+formatWorkHours(p.worked)+'</b></td><td><b>'+rate.toFixed(1)+'%</b></td></tr>';
     }).join(''):'<tr><td colspan="7" class="summary-empty">Chưa có ca đủ Scan In/Scan Out trong khoảng ngày.</td></tr>';
     document.getElementById('summaryKpis').innerHTML=[
@@ -4266,7 +4266,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     document.getElementById('summaryNoData').classList.toggle('hidden',rows.length>0);
     document.getElementById('summaryPeopleTableWrap').classList.toggle('hidden',rows.length===0);
     window.__chamCongSummaryRows=rows;
-    window.__chamCongSummaryWorkRows=workRows.map(p=>({...p,rate:p.scheduled?p.worked/p.scheduled*100:0}));
+    window.__chamCongSummaryWorkRows=workRows.map(p=>({...p,rate:p.scheduled?Math.min(100,p.worked/p.scheduled*100):0}));
     window.__chamCongSummaryWorkMeta={overallRate,workIncluded,workExcluded,workScheduled,workBreak,workWorked};
   }
   function openSummarySheet(){renderSummarySheet();summarySheet.classList.remove('hidden');document.querySelector('.app-shell').classList.add('summary-mode');summarySheet.scrollTop=0;}
