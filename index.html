@@ -965,6 +965,19 @@ body {
 </div>
 <div class="shift-summary-grid" id="shiftSummaryBody"><div class="emp-meta">Chưa có dữ liệu</div></div>
 </section>
+<!-- Attendance calendar heatmap -->
+<section class="attendance-calendar-card" id="attendanceCalendar" aria-labelledby="attendanceCalendarTitle">
+  <div class="attendance-calendar-head">
+    <div><span class="overview-eyebrow">ATTENDANCE CALENDAR</span><h2 id="attendanceCalendarTitle">🗓️ Lịch chuyên cần</h2><p>Xem nhanh tình trạng từng ngày. Chọn một ngày để lọc chi tiết bên dưới.</p></div>
+    <div class="calendar-controls"><button class="btn btn-outline btn-sm" id="calendarPrev" type="button" aria-label="Tháng trước">‹</button><strong id="calendarMonthLabel">—</strong><button class="btn btn-outline btn-sm" id="calendarNext" type="button" aria-label="Tháng sau">›</button></div>
+  </div>
+  <div class="calendar-legend">
+    <span><i class="cal-dot cal-present"></i>Có chấm công</span><span><i class="cal-dot cal-leave"></i>Có phép</span><span><i class="cal-dot cal-absent"></i>Vắng chưa phép</span><span><i class="cal-dot cal-pending"></i>Chưa cập nhật</span><span><i class="cal-dot cal-holiday"></i>Ngày lễ</span>
+  </div>
+  <div class="calendar-weekdays" aria-hidden="true"><span>CN</span><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span></div>
+  <div class="calendar-days" id="calendarDays"><div class="calendar-empty">Chưa có dữ liệu lịch.</div></div>
+  <div class="calendar-day-detail" id="calendarDayDetail" aria-live="polite">Chọn một ngày để xem thống kê.</div>
+</section>
 <!-- Filter Toolbar -->
 <section class="toolbar">
 <div aria-label="Khoảng thời gian" class="range-pills" role="group">
@@ -2790,12 +2803,70 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     return filtered;
   }
 
+
+  // Lịch tháng dùng dữ liệu đã tải ở client, không gọi thêm API/Turso.
+  let calendarMonth = null;
+  let calendarSelectedDay = '';
+  function renderAttendanceCalendar() {
+    const daysEl = document.getElementById('calendarDays');
+    const labelEl = document.getElementById('calendarMonthLabel');
+    const detailEl = document.getElementById('calendarDayDetail');
+    if (!daysEl || !labelEl) return;
+    const records = state.processed.records || [];
+    const keys = records.map(r => r.attendDateKey).filter(Boolean).sort();
+    if (!calendarMonth) {
+      const anchor = keys[keys.length - 1] || state.processed.todayKey;
+      const parts = String(anchor || '').split('-').map(Number);
+      calendarMonth = parts.length === 3 && parts[0] ? new Date(parts[0], parts[1]-1, 1) : new Date();
+    }
+    const y = calendarMonth.getFullYear(), m = calendarMonth.getMonth();
+    labelEl.textContent = new Intl.DateTimeFormat('vi-VN',{month:'long',year:'numeric'}).format(calendarMonth);
+    const first = new Date(y,m,1), last = new Date(y,m+1,0);
+    const offset = first.getDay();
+    const byDay = new Map();
+    for (const r of records) {
+      const key = r.attendDateKey;
+      if (!key || !key.startsWith(y+'-'+String(m+1).padStart(2,'0')+'-')) continue;
+      if (!byDay.has(key)) byDay.set(key,{present:new Set(),leave:new Set(),absent:new Set(),pending:new Set(),holiday:new Set(),total:new Set()});
+      const g=byDay.get(key), id=String(r.wdNo||r.fullName);
+      g.total.add(id);
+      if (r.isHoliday) g.holiday.add(id);
+      else if (r.isOnLeave) g.leave.add(id);
+      else if (r.isDataPending) g.pending.add(id);
+      else if (r.noShow) g.absent.add(id);
+      else if (r.scanIn || r.scanOut) g.present.add(id);
+    }
+    let html='';
+    for(let i=0;i<offset;i++) html+='<div class="calendar-day outside" aria-hidden="true"></div>';
+    for(let d=1;d<=last.getDate();d++){
+      const key=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+      const g=byDay.get(key);
+      const selected=calendarSelectedDay===key?' selected':'';
+      const counts=g?[
+        ['c-present','Có',g.present.size],['c-leave','Phép',g.leave.size],
+        ['c-absent','Vắng',g.absent.size],['c-pending','Chờ',g.pending.size],
+        ['c-holiday','Lễ',g.holiday.size]
+      ].filter(x=>x[2]>0):[];
+      html+='<button type="button" class="calendar-day'+selected+(g?'':' no-records')+'" data-calendar-day="'+key+'" aria-label="'+key+(g?', '+g.total.size+' nhân viên có bản ghi':', không có bản ghi')+'"><span class="day-num">'+d+'</span><span class="day-counts">'+(counts.length?counts.map(x=>'<span class="'+x[0]+'">'+x[1]+' '+x[2]+'</span>').join(''):'<span class="day-empty">Không có bản ghi</span>')+'</span></button>';
+    }
+    const trailing=(7-((offset+last.getDate())%7))%7;
+    for(let i=0;i<trailing;i++) html+='<div class="calendar-day outside" aria-hidden="true"></div>';
+    daysEl.innerHTML=html;
+    if(calendarSelectedDay && detailEl){
+      const g=byDay.get(calendarSelectedDay);
+      detailEl.textContent=g
+        ? calendarSelectedDay+' · '+g.total.size+' nhân viên · Có chấm công '+g.present.size+' · Có phép '+g.leave.size+' · Vắng chưa phép '+g.absent.size+' · Chưa cập nhật '+g.pending.size+' · Ngày lễ '+g.holiday.size
+        : calendarSelectedDay+' · Không có bản ghi trong dữ liệu hiện có.';
+    }
+  }
+
   function renderAll() {
     updateDateRangeAvailability();
     const allInScope = getFilteredRecords(true);
     const displayed = getFilteredRecords(false);
     renderKPIs(allInScope);
     renderShiftSummary(allInScope);
+    renderAttendanceCalendar();
     renderWorkTimeSummary(allInScope);
     renderTable(displayed, allInScope.length);
     el.resultCount.textContent = state.filters.showAll || state.filters.status !== 'all'
@@ -4139,6 +4210,30 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     renderAll();
   });
 
+
+  document.getElementById('calendarPrev')?.addEventListener('click',()=>{calendarMonth.setMonth(calendarMonth.getMonth()-1);calendarSelectedDay='';renderAttendanceCalendar();});
+  document.getElementById('calendarNext')?.addEventListener('click',()=>{calendarMonth.setMonth(calendarMonth.getMonth()+1);calendarSelectedDay='';renderAttendanceCalendar();});
+  document.getElementById('calendarDays')?.addEventListener('click',(event)=>{
+    const button=event.target.closest('[data-calendar-day]');
+    if(!button)return;
+    const key=button.dataset.calendarDay;
+    calendarSelectedDay=key;
+    if(el.dateFrom)el.dateFrom.value='';
+    if(el.dateTo)el.dateTo.value='';
+    state.filters.range='all';
+    state.filters.date=key;
+    state.filters.status='all';
+    state.filters.shift='all';
+    state.filters.showAll=true;
+    el.filterDate.value=key;
+    el.filterStatus.value='all';
+    el.filterShift.value='all';
+    el.chkShowAll.checked=true;
+    el.rangeButtons.forEach(b=>b.classList.toggle('active',b.dataset.range==='all'));
+    renderAll();
+    document.querySelector('.toolbar')?.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+
   // Nhấn thẻ KPI để mở ngay danh sách tương ứng.
   document.querySelectorAll('[data-kpi-filter]').forEach((card) => {
     const apply = () => {
@@ -4861,6 +4956,34 @@ render();
 #shiftSummarySection h2{font-size:16px;letter-spacing:-.02em}
 @media(max-width:900px){#kpiGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-heading{align-items:flex-start;flex-direction:column}.overview-legend{justify-content:flex-start}}
 @media(max-width:480px){#kpiGrid{gap:8px}#kpiGrid .kpi-card{min-height:100px;padding:12px}#kpiGrid .kpi-value{font-size:26px}.overview-heading h2{font-size:20px}.overview-note{font-size:11px}}
+
+
+/* Phase 4 — monthly attendance calendar */
+.attendance-calendar-card{margin:0 0 17px;padding:18px;border:1px solid #dfe7f2;border-radius:16px;background:#fff;box-shadow:var(--shadow)}
+.attendance-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.attendance-calendar-head h2{margin:0;color:#14213d;font-size:18px}
+.attendance-calendar-head p{margin:4px 0 0;color:#64748b;font-size:12px}
+.calendar-controls{display:flex;align-items:center;gap:10px}
+.calendar-controls strong{min-width:125px;text-align:center;color:#263750;font-size:14px}
+.calendar-legend{display:flex;gap:13px;flex-wrap:wrap;margin:0 0 12px;color:#64748b;font-size:11px}
+.calendar-legend span{display:inline-flex;align-items:center;gap:5px}
+.cal-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.cal-present{background:#16a779}.cal-leave{background:#e9b949}.cal-absent{background:#df5b62}.cal-pending{background:#94a3b8}.cal-holiday{background:#8b7bd6}
+.calendar-weekdays,.calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.calendar-weekdays{margin-bottom:6px;text-align:center;color:#8491a5;font-size:10px;font-weight:800}
+.calendar-day{min-width:0;min-height:78px;padding:8px;border:1px solid #e7edf5;border-radius:10px;background:#fbfcfe;text-align:left;cursor:pointer;transition:border-color .15s,transform .15s,box-shadow .15s}
+.calendar-day:hover,.calendar-day:focus-visible{border-color:#7da4f4;box-shadow:0 4px 12px rgba(49,94,232,.1);outline:none;transform:translateY(-1px)}
+.calendar-day.selected{border:2px solid #315ee8;background:#f3f6ff;padding:7px}
+.calendar-day.outside{visibility:hidden;pointer-events:none}
+.calendar-day .day-num{display:block;color:#263750;font-size:12px;font-weight:800;margin-bottom:5px}
+.calendar-day .day-counts{display:flex;gap:3px;flex-wrap:wrap}
+.calendar-day .day-counts span{font-size:9px;font-weight:750;padding:2px 4px;border-radius:5px}
+.day-counts .c-present{background:#d9f5eb;color:#087653}.day-counts .c-leave{background:#fff2cc;color:#93630a}.day-counts .c-absent{background:#fee4e4;color:#a82f38}.day-counts .c-pending{background:#edf1f6;color:#58677c}.day-counts .c-holiday{background:#eeeaff;color:#6551aa}
+.calendar-day.no-records{background:#f7f8fa}
+.calendar-day .day-empty{font-size:9px;color:#98a2b3}
+.calendar-day-detail{margin-top:12px;padding:10px 12px;border-radius:9px;background:#f5f8fd;color:#52627b;font-size:12px}
+.calendar-empty{grid-column:1/-1;padding:22px;text-align:center;color:#8491a5}
+@media(max-width:600px){.attendance-calendar-card{padding:12px}.calendar-weekdays,.calendar-days{gap:3px}.calendar-day{min-height:62px;padding:5px 3px;border-radius:7px}.calendar-day.selected{padding:4px 2px}.calendar-day .day-num{font-size:11px;margin-bottom:3px}.calendar-day .day-counts{gap:2px}.calendar-day .day-counts span{font-size:8px;padding:1px 3px}.calendar-legend{gap:8px;font-size:10px}}
 
 </style>
 <button id="ccV149Btn" type="button" title="Kiểm tra phiên bản">V15.9 · Kiểm tra cập nhật</button>
