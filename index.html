@@ -5098,7 +5098,8 @@ async function v16SyncCycle(manual=false){
    nextBase[ds]={};
    for(const x of remote[ds]||[])if(!x.deletedAt)nextBase[ds][x.key]={v:Number(x.version)||1,h:v16Hash(x.record)};
   }
-  const cloudConfig=(remote.meta||[]).find(x=>x.key==='app-config'&&!x.deletedAt)?.record;\n  const merged={...local,version:1,savedAt:new Date().toISOString(),raw:nextRaw,config:cloudConfig&&typeof cloudConfig==='object'?cloudConfig:(local.config||{}),syncV16Base:nextBase,syncConflictArchive:archive};
+  const cloudConfig=(remote.meta||[]).find(x=>x.key==='app-config'&&!x.deletedAt)?.record;
+  const merged={...local,version:1,savedAt:new Date().toISOString(),raw:nextRaw,config:cloudConfig&&typeof cloudConfig==='object'?cloudConfig:(local.config||{}),syncV16Base:nextBase,syncConflictArchive:archive};
   setSyncProgress(98,'Đang hoàn tất và lưu trạng thái…');await writeLocal(merged);localFingerprint='';
   localFingerprint=v16Hash(merged);try{localStorage.setItem('CHAMCONG_V16_LOCAL_FP',localFingerprint);}catch(e){console.warn('[ChamCong fingerprint cache]',e);}
   lastSyncResult={ok:true,updatedLocal:true};
@@ -5112,7 +5113,8 @@ async function v16SyncCycle(manual=false){
  }finally{busy=false;if(syncNowBtn)syncNowBtn.disabled=false;}
  return lastSyncResult;
 }
-async function syncCycle(manual=false){return v16SyncCycle(manual);}\nwindow.CHAMCONG_SYNC_NOW=async(reason='Thay đổi dữ liệu')=>{if(!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143'))return {ok:false,error:'Chưa đăng nhập'};const result=await syncCycle(true);if(!result.ok)console.warn('[ChamCong immediate Cloud sync]',reason,result.error);return result;};
+async function syncCycle(manual=false){return v16SyncCycle(manual);}
+window.CHAMCONG_SYNC_NOW=async(reason='Thay đổi dữ liệu')=>{if(!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143'))return {ok:false,error:'Chưa đăng nhập'};const result=await syncCycle(true);if(!result.ok)console.warn('[ChamCong immediate Cloud sync]',reason,result.error);return result;};
 
 function start(){
  makeUI();say('Cloud dùng chung đã cấu hình tự động. Đang chờ đăng nhập…');
