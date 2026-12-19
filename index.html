@@ -1029,8 +1029,9 @@ body {
  <div class="attendance-trends-chart-wrap"><div class="attendance-trends-legend"><span><i class="trend-dot t-present"></i>Có chấm công</span><span><i class="trend-dot t-leave"></i>Có phép</span><span><i class="trend-dot t-absent"></i>Vắng chưa phép</span><span><i class="trend-dot t-pending"></i>Chưa cập nhật</span></div><div id="attendanceTrendChart" class="attendance-trends-chart"><div class="emp-meta">Đang chờ dữ liệu…</div></div></div>
  <div class="attendance-trends-insight" id="trendInsight"></div>
 </section>
+<div class="attendance-calendar-launch" style="display:flex;justify-content:flex-end;margin:0 0 10px"><button class="btn btn-outline btn-sm" id="btnToggleAttendanceCalendar" type="button" aria-expanded="false">🗓️ Mở Lịch chuyên cần</button></div>
 <!-- Attendance calendar heatmap -->
-<section class="attendance-calendar-card" hidden style="display:none" id="attendanceCalendar" aria-labelledby="attendanceCalendarTitle">
+<section class="attendance-calendar-card" id="attendanceCalendar" data-role="all-view" aria-labelledby="attendanceCalendarTitle">
   <div class="attendance-calendar-head">
     <div><span class="overview-eyebrow">ATTENDANCE CALENDAR</span><h2 id="attendanceCalendarTitle">🗓️ Lịch chuyên cần</h2><p>Xem nhanh tình trạng từng ngày. Chọn một ngày để lọc chi tiết bên dưới.</p></div>
     <div class="calendar-controls"><button class="btn btn-outline btn-sm" id="calendarPrev" type="button" aria-label="Tháng trước">‹</button><strong id="calendarMonthLabel">—</strong><button class="btn btn-outline btn-sm" id="calendarNext" type="button" aria-label="Tháng sau">›</button></div>
@@ -4535,7 +4536,31 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
   });
 
 
-  // Tạm vô hiệu hóa điều hướng lịch chuyên cần.
+  // Lịch chuyên cần chỉ dựng khi người dùng mở, tránh làm chậm quá trình đăng nhập.
+  const attendanceCalendarEl=document.getElementById('attendanceCalendar');
+  const attendanceCalendarToggle=document.getElementById('btnToggleAttendanceCalendar');
+  attendanceCalendarToggle?.addEventListener('click',async()=>{
+    if(!attendanceCalendarEl)return;
+    const opening=attendanceCalendarEl.hidden || attendanceCalendarEl.style.display==='none';
+    attendanceCalendarEl.hidden=!opening;
+    attendanceCalendarEl.style.display=opening?'':'none';
+    attendanceCalendarToggle.setAttribute('aria-expanded',String(opening));
+    attendanceCalendarToggle.textContent=opening?'✕ Đóng Lịch chuyên cần':'🗓️ Mở Lịch chuyên cần';
+    if(opening){
+      attendanceCalendarEl.scrollIntoView({behavior:'smooth',block:'start'});
+      await renderAttendanceCalendar();
+    }
+  });
+  document.getElementById('calendarPrev')?.addEventListener('click',async()=>{
+    if(!calendarMonth)await renderAttendanceCalendar();
+    calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()-1,1);
+    await renderAttendanceCalendar();
+  });
+  document.getElementById('calendarNext')?.addEventListener('click',async()=>{
+    if(!calendarMonth)await renderAttendanceCalendar();
+    calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,1);
+    await renderAttendanceCalendar();
+  });
 
   document.getElementById('calendarDays')?.addEventListener('click',(event)=>{
     const button=event.target.closest('[data-calendar-day]');
@@ -4555,6 +4580,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     el.chkShowAll.checked=true;
     el.rangeButtons.forEach(b=>b.classList.toggle('active',b.dataset.range==='all'));
     renderAll();
+    renderAttendanceCalendar();
     document.querySelector('.toolbar')?.scrollIntoView({behavior:'smooth',block:'start'});
   });
 
