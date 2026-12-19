@@ -5103,7 +5103,7 @@ async function v16SyncCycle(manual=false){
   localFingerprint=v16Hash(merged);try{localStorage.setItem('CHAMCONG_V16_LOCAL_FP',localFingerprint);}catch(e){console.warn('[ChamCong fingerprint cache]',e);}
   lastSyncResult={ok:true,updatedLocal:true};
   const diag=v16Diagnose(merged),fallbackTotal=Object.values(diag).reduce((n,x)=>n+x.fallbackKeys,0),dupTotal=Object.values(diag).reduce((n,x)=>n+x.duplicateKeys,0);
-   const countText=V16_DATASETS.map(ds=>ds+': '+nextRaw[ds].length.toLocaleString('vi-VN')).join(' · ');
+   const countText=V16_DATASETS.map(ds=>ds==='meta'?'appConfig: '+(remote.meta||[]).filter(x=>!x.deletedAt).length.toLocaleString('vi-VN'):(ds+': '+(nextRaw[ds]||[]).length.toLocaleString('vi-VN'))).join(' · ');
    const finalStatus=await api('/api/records/status?light=1');if(finalStatus.meta?.updated_at)rememberCloudSavedAt(finalStatus.meta.updated_at);setSyncProgress(100,'Đã lưu và xác minh trên Cloud');
    say('V16 đồng bộ thành công · '+Object.values(nextRaw).reduce((n,a)=>n+a.length,0).toLocaleString('vi-VN')+' bản ghi. '+countText+'. Khóa dự phòng: '+fallbackTotal+' · Khóa trùng: '+dupTotal+'. '+new Date().toLocaleTimeString('vi-VN'));
  }catch(e){
