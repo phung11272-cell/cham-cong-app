@@ -22,7 +22,7 @@ function apply(){
  ['ccAdminPanel','ccSecPanel','cc147Panel','cc148Panel'].forEach(id=>{const n=$(id);if(n&&!admin)n.hidden=true;});
  document.querySelectorAll('[data-role="admin-only"]').forEach(n=>{n.hidden=!admin;});
  // Dashboard summaries are read-only and available to Admin, User and Viewer.
- document.querySelectorAll('[data-role="all-view"]').forEach(n=>{n.hidden=false;n.classList.remove('cc-role-hidden');});
+ document.querySelectorAll('[data-role="all-view"]').forEach(n=>{n.classList.remove('cc-role-hidden');});
  document.body.classList.toggle('cc-role-viewer',viewer);
  document.body.classList.toggle('cc-role-user',user);
  document.body.classList.toggle('cc-role-admin',admin);
