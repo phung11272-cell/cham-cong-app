@@ -1029,20 +1029,6 @@ body {
  <div class="attendance-trends-chart-wrap"><div class="attendance-trends-legend"><span><i class="trend-dot t-present"></i>Có chấm công</span><span><i class="trend-dot t-leave"></i>Có phép</span><span><i class="trend-dot t-absent"></i>Vắng chưa phép</span><span><i class="trend-dot t-pending"></i>Chưa cập nhật</span></div><div id="attendanceTrendChart" class="attendance-trends-chart"><div class="emp-meta">Đang chờ dữ liệu…</div></div></div>
  <div class="attendance-trends-insight" id="trendInsight"></div>
 </section>
-<div class="attendance-calendar-launch" style="display:flex;justify-content:flex-end;margin:0 0 10px"><button class="btn btn-outline btn-sm" id="btnToggleAttendanceCalendar" type="button" aria-expanded="false">🗓️ Mở Lịch chuyên cần</button></div>
-<!-- Attendance calendar heatmap -->
-<section class="attendance-calendar-card" hidden style="display:none" id="attendanceCalendar" data-role="all-view" aria-labelledby="attendanceCalendarTitle">
-  <div class="attendance-calendar-head">
-    <div><span class="overview-eyebrow">ATTENDANCE CALENDAR</span><h2 id="attendanceCalendarTitle">🗓️ Lịch chuyên cần</h2><p>Xem nhanh tình trạng từng ngày. Chọn một ngày để lọc chi tiết bên dưới.</p></div>
-    <div class="calendar-controls"><button class="btn btn-outline btn-sm" id="calendarPrev" type="button" aria-label="Tháng trước">‹</button><strong id="calendarMonthLabel">—</strong><button class="btn btn-outline btn-sm" id="calendarNext" type="button" aria-label="Tháng sau">›</button></div>
-  </div>
-  <div class="calendar-legend">
-    <span><i class="cal-dot cal-present"></i>Có chấm công</span><span><i class="cal-dot cal-leave"></i>Có phép</span><span><i class="cal-dot cal-absent"></i>Vắng chưa phép</span><span><i class="cal-dot cal-pending"></i>Chưa cập nhật</span><span><i class="cal-dot cal-holiday"></i>Ngày lễ</span>
-  </div>
-  <div class="calendar-weekdays" aria-hidden="true"><span>CN</span><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span></div>
-  <div class="calendar-days" id="calendarDays"><div class="calendar-empty">Chưa có dữ liệu lịch.</div></div>
-  <div class="calendar-day-detail" id="calendarDayDetail" aria-live="polite">Chọn một ngày để xem thống kê.</div>
-</section>
 <!-- Filter Toolbar -->
 <section class="toolbar">
 <div aria-label="Khoảng thời gian" class="range-pills" role="group">
@@ -3014,97 +3000,6 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
   }
 
 
-  // Lịch chuyên cần: tạo chỉ mục theo ngày một lần, tránh quét toàn bộ dữ liệu mỗi lần đổi tháng.
-  let calendarMonth = null;
-  let calendarSelectedDay = '';
-  let calendarIndexRecords = null;
-  let calendarIndexPromise = null;
-  let calendarIndex = new Map();
-  let calendarRenderToken = 0;
-  const calendarYield = () => new Promise(resolve => setTimeout(resolve, 0));
-
-  async function getAttendanceCalendarIndex(records) {
-    if (calendarIndexRecords === records) return calendarIndexPromise || calendarIndex;
-    if (calendarIndexPromise && calendarIndexRecords === records) return calendarIndexPromise;
-    calendarIndexRecords = records;
-    calendarIndex = new Map();
-    calendarIndexPromise = (async () => {
-      const chunkSize = 500;
-      for (let start = 0; start < records.length; start += chunkSize) {
-        const end = Math.min(start + chunkSize, records.length);
-        for (let i = start; i < end; i++) {
-          const r = records[i];
-          const key = String(r.attendDateKey || '');
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) continue;
-          let g = calendarIndex.get(key);
-          if (!g) {
-            g = { present:new Set(), leave:new Set(), absent:new Set(), pending:new Set(), holiday:new Set(), total:new Set() };
-            calendarIndex.set(key, g);
-          }
-          const id = String(r.wdNo || r.fullName || '');
-          g.total.add(id);
-          if (r.isHoliday) g.holiday.add(id);
-          else if (r.isOnLeave) g.leave.add(id);
-          else if (r.isDataPending) g.pending.add(id);
-          else if (r.noShow) g.absent.add(id);
-          else if (r.scanIn || r.scanOut) g.present.add(id);
-        }
-        if (end < records.length) await calendarYield();
-      }
-      return calendarIndex;
-    })();
-    try { return await calendarIndexPromise; }
-    catch (error) {
-      calendarIndexRecords = null;
-      calendarIndexPromise = null;
-      throw error;
-    }
-  }
-
-  async function renderAttendanceCalendar() {
-    const daysEl = document.getElementById('calendarDays');
-    const labelEl = document.getElementById('calendarMonthLabel');
-    const detailEl = document.getElementById('calendarDayDetail');
-    if (!daysEl || !labelEl) return;
-    const token = ++calendarRenderToken;
-    const records = state.processed.records || [];
-    if (!calendarMonth) {
-      const anchor = state.processed.latestDataDate || state.processed.todayKey;
-      const parts = String(anchor || '').split('-').map(Number);
-      calendarMonth = parts.length === 3 && parts[0] ? new Date(parts[0], parts[1]-1, 1) : new Date();
-    }
-    const y = calendarMonth.getFullYear(), m = calendarMonth.getMonth();
-    labelEl.textContent = new Intl.DateTimeFormat('vi-VN',{month:'long',year:'numeric'}).format(calendarMonth);
-    daysEl.innerHTML = '<div class="calendar-empty">Đang tổng hợp lịch chuyên cần…</div>';
-    const index = await getAttendanceCalendarIndex(records);
-    if (token !== calendarRenderToken) return;
-    const first = new Date(y,m,1), last = new Date(y,m+1,0);
-    const offset = first.getDay();
-    let html = '';
-    for (let i=0; i<offset; i++) html += '<div class="calendar-day outside" aria-hidden="true"></div>';
-    for (let d=1; d<=last.getDate(); d++) {
-      const key = y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
-      const g = index.get(key);
-      const selected = calendarSelectedDay===key ? ' selected' : '';
-      const counts = g ? [
-        ['c-present','Có',g.present.size],['c-leave','Phép',g.leave.size],
-        ['c-absent','Vắng',g.absent.size],['c-pending','Chờ',g.pending.size],
-        ['c-holiday','Lễ',g.holiday.size]
-      ].filter(x=>x[2]>0) : [];
-      html += '<button type="button" class="calendar-day'+selected+(g?'':' no-records')+'" data-calendar-day="'+key+'" aria-label="'+key+(g?', '+g.total.size+' nhân viên có bản ghi':', không có bản ghi')+'"><span class="day-num">'+d+'</span><span class="day-counts">'+(counts.length?counts.map(x=>'<span class="'+x[0]+'">'+x[1]+' '+x[2]+'</span>').join(''):'<span class="day-empty">Không có bản ghi</span>')+'</span></button>';
-    }
-    const trailing = (7-((offset+last.getDate())%7))%7;
-    for (let i=0; i<trailing; i++) html += '<div class="calendar-day outside" aria-hidden="true"></div>';
-    if (token !== calendarRenderToken) return;
-    daysEl.innerHTML = html;
-    if (calendarSelectedDay && detailEl) {
-      const g = index.get(calendarSelectedDay);
-      detailEl.textContent = g
-        ? calendarSelectedDay+' · '+g.total.size+' nhân viên · Có chấm công '+g.present.size+' · Có phép '+g.leave.size+' · Vắng chưa phép '+g.absent.size+' · Chưa cập nhật '+g.pending.size+' · Ngày lễ '+g.holiday.size
-        : calendarSelectedDay+' · Không có bản ghi trong dữ liệu hiện có.';
-    }
-  }
-
   // Phase 5: hồ sơ nhân viên dùng dữ liệu đã nạp trong state, không gọi thêm API/Cloud.
   function employeeProfileRecords() {
     const person = document.getElementById('employeeProfilePerson')?.value || 'all';
@@ -4559,54 +4454,6 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     renderAll();
   });
 
-
-  // Lịch chuyên cần chỉ dựng khi người dùng mở, tránh làm chậm quá trình đăng nhập.
-  const attendanceCalendarEl=document.getElementById('attendanceCalendar');
-  const attendanceCalendarToggle=document.getElementById('btnToggleAttendanceCalendar');
-  attendanceCalendarToggle?.addEventListener('click',async()=>{
-    if(!attendanceCalendarEl)return;
-    const opening=attendanceCalendarEl.hidden || attendanceCalendarEl.style.display==='none';
-    attendanceCalendarEl.hidden=!opening;
-    attendanceCalendarEl.style.display=opening?'':'none';
-    attendanceCalendarToggle.setAttribute('aria-expanded',String(opening));
-    attendanceCalendarToggle.textContent=opening?'✕ Đóng Lịch chuyên cần':'🗓️ Mở Lịch chuyên cần';
-    if(opening){
-      attendanceCalendarEl.scrollIntoView({behavior:'smooth',block:'start'});
-      await renderAttendanceCalendar();
-    }
-  });
-  document.getElementById('calendarPrev')?.addEventListener('click',async()=>{
-    if(!calendarMonth)await renderAttendanceCalendar();
-    calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()-1,1);
-    await renderAttendanceCalendar();
-  });
-  document.getElementById('calendarNext')?.addEventListener('click',async()=>{
-    if(!calendarMonth)await renderAttendanceCalendar();
-    calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,1);
-    await renderAttendanceCalendar();
-  });
-
-  document.getElementById('calendarDays')?.addEventListener('click',(event)=>{
-    const button=event.target.closest('[data-calendar-day]');
-    if(!button)return;
-    const key=button.dataset.calendarDay;
-    calendarSelectedDay=key;
-    if(el.dateFrom)el.dateFrom.value='';
-    if(el.dateTo)el.dateTo.value='';
-    state.filters.range='all';
-    state.filters.date=key;
-    state.filters.status='all';
-    state.filters.shift='all';
-    state.filters.showAll=true;
-    el.filterDate.value=key;
-    el.filterStatus.value='all';
-    el.filterShift.value='all';
-    el.chkShowAll.checked=true;
-    el.rangeButtons.forEach(b=>b.classList.toggle('active',b.dataset.range==='all'));
-    renderAll();
-    renderAttendanceCalendar();
-    document.querySelector('.toolbar')?.scrollIntoView({behavior:'smooth',block:'start'});
-  });
 
   // Nhấn thẻ KPI để mở ngay danh sách tương ứng.
   document.querySelectorAll('[data-kpi-filter]').forEach((card) => {
