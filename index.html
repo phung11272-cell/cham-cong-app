@@ -3024,7 +3024,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
   const calendarYield = () => new Promise(resolve => setTimeout(resolve, 0));
 
   async function getAttendanceCalendarIndex(records) {
-    if (calendarIndexRecords === records) return calendarIndex;
+    if (calendarIndexRecords === records) return calendarIndexPromise || calendarIndex;
     if (calendarIndexPromise && calendarIndexRecords === records) return calendarIndexPromise;
     calendarIndexRecords = records;
     calendarIndex = new Map();
@@ -3035,7 +3035,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
         for (let i = start; i < end; i++) {
           const r = records[i];
           const key = String(r.attendDateKey || '');
-          if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(key)) continue;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) continue;
           let g = calendarIndex.get(key);
           if (!g) {
             g = { present:new Set(), leave:new Set(), absent:new Set(), pending:new Set(), holiday:new Set(), total:new Set() };
