@@ -2035,24 +2035,43 @@ function processAttendanceData({ users = [], timeAttend = [], turnstile = [], le
     for (const ev of activeEvents) {
       if (ev.type === 'GATE_IN') {
         if (openGateOut) {
-          const durationSec = Math.max(0, (ev.timestamp - openGateOut.timestamp) / 1000);
-          // Check if any smoking session occurred during this break
-          const linkedSmokes = smokingSessions.filter(
-            (s) =>
-              s.start >= new Date(openGateOut.timestamp.getTime() - 60000) &&
-              (s.end ? s.end <= new Date(ev.timestamp.getTime() + 60000) : true)
-          );
-          const smokeSec = linkedSmokes.reduce((acc, s) => acc + s.durationSec, 0);
+          // Chỉ tính phần thời gian giải lao nằm trong khung ca:
+          // Day 07:00–19:00, Night 19:00–07:00 hôm sau.
+          // Phiên bắt đầu trước ca hoặc kết thúc sau ca được cắt tại biên ca.
+          const clippedStart = shiftStart
+            ? new Date(Math.max(openGateOut.timestamp.getTime(), shiftStart.getTime()))
+            : null;
+          const clippedEnd = shiftEnd
+            ? new Date(Math.min(ev.timestamp.getTime(), shiftEnd.getTime()))
+            : null;
+          const durationSec = clippedStart && clippedEnd && clippedEnd > clippedStart
+            ? (clippedEnd.getTime() - clippedStart.getTime()) / 1000
+            : 0;
 
-          breakSessions.push({
-            start: openGateOut.timestamp,
-            end: ev.timestamp,
-            durationSec,
-            locationOut: openGateOut.location,
-            locationIn: ev.location,
-            smokeSec,
-            hasSmoking: linkedSmokes.length > 0,
-          });
+          // Không ghi nhận phiên nằm hoàn toàn ngoài ca hoặc không xác định được khung ca.
+          if (durationSec > 0) {
+            const linkedSmokes = smokingSessions.filter(
+              (s) =>
+                s.start >= new Date(openGateOut.timestamp.getTime() - 60000) &&
+                (s.end ? s.end <= new Date(ev.timestamp.getTime() + 60000) : true)
+            );
+            const smokeSec = linkedSmokes.reduce((acc, s) => {
+              if (!s.end || !shiftStart || !shiftEnd) return acc;
+              const a = Math.max(s.start.getTime(), shiftStart.getTime());
+              const z = Math.min(s.end.getTime(), shiftEnd.getTime());
+              return acc + Math.max(0, (z - a) / 1000);
+            }, 0);
+
+            breakSessions.push({
+              start: clippedStart,
+              end: clippedEnd,
+              durationSec,
+              locationOut: openGateOut.location,
+              locationIn: ev.location,
+              smokeSec,
+              hasSmoking: linkedSmokes.length > 0,
+            });
+          }
           openGateOut = null;
         }
         hasEnteredWorkFloor = true;
