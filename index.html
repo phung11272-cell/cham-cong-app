@@ -3466,10 +3466,22 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     el.holidayList.innerHTML = `<table class="mini-table"><thead><tr><th>Ngày</th><th>Tên ngày lễ</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody>${state.config.holidays.map(h => `<tr><td><strong>${escapeHtml(formatDisplayDate(h.date))}</strong></td><td>${escapeHtml(h.name)}</td><td>${escapeHtml(h.note || '-')}</td><td><button type="button" class="btn btn-secondary btn-sm" data-remove-holiday="${escapeHtml(h.date)}">Xóa</button></td></tr>`).join('')}</tbody></table>`;
   }
 
+  function requestImmediateCloudSave(reason) {
+    setTimeout(() => {
+      if (typeof window.CHAMCONG_SYNC_NOW === 'function') {
+        window.CHAMCONG_SYNC_NOW(reason).then(result => {
+          if (result && result.ok) setSaveStatus('Đã lưu thay đổi lên Cloud', 'saved');
+          else if (result && result.error) setSaveStatus('Chưa xác nhận lưu Cloud', 'error');
+        }).catch(error => { console.error('[ChamCong Cloud save]', reason, error); setSaveStatus('Lỗi lưu Cloud', 'error'); });
+      }
+    }, 1200);
+  }
+
   function saveHolidayList() {
     state.config.holidays = normalizeHolidays(state.config.holidays);
     renderHolidayList();
     recomputeAndRender();
+    requestImmediateCloudSave('Cập nhật ngày lễ/ngày nghỉ');
   }
 
   function renderUserListModal() {
@@ -4281,6 +4293,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
     state.fileNames.users = `user.xlsx (${state.raw.users.length} NV)`;
     pruneRowsWithoutUsers();
     recomputeAndRender();
+    requestImmediateCloudSave('Xóa nhân viên và các bản ghi liên quan');
   });
 
   el.btnCloseUserModal.addEventListener('click', () => el.userListModal.classList.add('hidden'));
@@ -4338,6 +4351,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
       el.userListModal.classList.remove('hidden');
     }
     savePersistentData(false);
+    requestImmediateCloudSave(originalWd ? 'Cập nhật nhân viên' : 'Thêm nhân viên');
     alert(originalWd ? 'Đã cập nhật User và lưu dữ liệu.' : 'Đã thêm User mới và lưu dữ liệu.');
   });
 
@@ -4917,7 +4931,7 @@ function v16Hash(value){
  for(let i=0;i<x.length;i++){const c=x.charCodeAt(i);h1=Math.imul(h1^c,0x01000193);h2=Math.imul(h2^c,0x85ebca6b);}
  return (h1>>>0).toString(16).padStart(8,'0')+(h2>>>0).toString(16).padStart(8,'0');
 }
-const V16_DATASETS=['users','timeAttend','turnstile','leaveTickets','taaTickets'];
+const V16_DATASETS=['users','timeAttend','turnstile','leaveTickets','taaTickets','meta'];
 async function v16PullAll(onProgress){
  const all={};let completed=0;
  for(const ds of V16_DATASETS){
@@ -4951,8 +4965,13 @@ async function v16Push(items,onProgress,startPercent=55,endPercent=90){
 }
 function v16MakeItems(payload,stamp,onlyMissing=false){
  const out=[];
- for(const ds of V16_DATASETS)for(const row of (payload?.raw?.[ds]||[])){
-  const key=rowKey(row,ds),item={dataset:ds,key,record:row};if(stamp)item.updatedAt=stamp;out.push(item);
+ for(const ds of V16_DATASETS){
+  const rows=ds==='meta'?[payload?.config||{}]:(payload?.raw?.[ds]||[]);
+  for(const row of rows){
+   const key=ds==='meta'?'app-config':rowKey(row,ds),item={dataset:ds,key,record:row};
+   if(stamp)item.updatedAt=stamp;
+   out.push(item);
+  }
  }
  return out;
 }
@@ -4966,7 +4985,7 @@ function v16Diagnose(payload){
 }
 function v16RowsFromRecords(records){
  const raw={};
- for(const ds of V16_DATASETS)raw[ds]=(records[ds]||[]).filter(x=>!x.deletedAt).map(x=>x.record);
+ for(const ds of V16_DATASETS)if(ds!=='meta')raw[ds]=(records[ds]||[]).filter(x=>!x.deletedAt).map(x=>x.record);
  return raw;
 }
 async function v16SyncCycle(manual=false){
@@ -5045,8 +5064,16 @@ async function v16SyncCycle(manual=false){
   for(const ds of V16_DATASETS){
    const rm=new Map((remote[ds]||[]).map(x=>[x.key,x]));
    const bm=base[ds]||{};
-   for(const row of local.raw[ds]||[]){
-    const key=rowKey(row,ds);if(!key)continue;
+   const localRows=ds==='meta'?[local.config||{}]:(local.raw[ds]||[]);
+   const localMap=new Map(localRows.map(row=>[ds==='meta'?'app-config':rowKey(row,ds),row]));
+   // A row that existed in the last confirmed Cloud base but is now absent locally
+   // must be represented by a tombstone, otherwise hard deletes can never reach other devices.
+   if(ds!=='meta')for(const cloud of (remote[ds]||[])){
+    if(cloud.deletedAt||localMap.has(cloud.key)||!bm[cloud.key])continue;
+    push.push({dataset:ds,key:cloud.key,record:cloud.record,deletedAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
+   }
+   for(const [key,row] of localMap){
+    if(!key)continue;
     const cloud=rm.get(key);
     if(!cloud){push.push({dataset:ds,key,record:row,updatedAt:new Date().toISOString()});continue;}
     if(JSON.stringify(row)===JSON.stringify(cloud.record))continue;
@@ -5071,7 +5098,7 @@ async function v16SyncCycle(manual=false){
    nextBase[ds]={};
    for(const x of remote[ds]||[])if(!x.deletedAt)nextBase[ds][x.key]={v:Number(x.version)||1,h:v16Hash(x.record)};
   }
-  const merged={...local,version:1,savedAt:new Date().toISOString(),raw:nextRaw,syncV16Base:nextBase,syncConflictArchive:archive};
+  const cloudConfig=(remote.meta||[]).find(x=>x.key==='app-config'&&!x.deletedAt)?.record;\n  const merged={...local,version:1,savedAt:new Date().toISOString(),raw:nextRaw,config:cloudConfig&&typeof cloudConfig==='object'?cloudConfig:(local.config||{}),syncV16Base:nextBase,syncConflictArchive:archive};
   setSyncProgress(98,'Đang hoàn tất và lưu trạng thái…');await writeLocal(merged);localFingerprint='';
   localFingerprint=v16Hash(merged);try{localStorage.setItem('CHAMCONG_V16_LOCAL_FP',localFingerprint);}catch(e){console.warn('[ChamCong fingerprint cache]',e);}
   lastSyncResult={ok:true,updatedLocal:true};
@@ -5085,7 +5112,7 @@ async function v16SyncCycle(manual=false){
  }finally{busy=false;if(syncNowBtn)syncNowBtn.disabled=false;}
  return lastSyncResult;
 }
-async function syncCycle(manual=false){return v16SyncCycle(manual);}
+async function syncCycle(manual=false){return v16SyncCycle(manual);}\nwindow.CHAMCONG_SYNC_NOW=async(reason='Thay đổi dữ liệu')=>{if(!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143'))return {ok:false,error:'Chưa đăng nhập'};const result=await syncCycle(true);if(!result.ok)console.warn('[ChamCong immediate Cloud sync]',reason,result.error);return result;};
 
 function start(){
  makeUI();say('Cloud dùng chung đã cấu hình tự động. Đang chờ đăng nhập…');
