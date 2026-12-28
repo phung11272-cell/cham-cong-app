@@ -63,7 +63,7 @@ class JabilSync:
             raise RuntimeError("Không tìm thấy Google Chrome. Hãy cài Chrome hoặc liên hệ IT.")
         return p.chromium.launch_persistent_context(
             user_data_dir=str(PROFILE_DIR), executable_path=chrome,
-            headless=False, accept_downloads=True,
+            headless=False, accept_downloads=True, downloads_path=str(DOWNLOAD_DIR),
             args=["--start-maximized", "--disable-features=Translate"],
             viewport=None, locale="vi-VN"
         )
