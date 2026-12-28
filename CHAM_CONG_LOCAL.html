@@ -800,6 +800,7 @@ body {
 </head>
 <body>
 <div class="app-shell">
+<div id="ccLocalOnlyBanner" role="status" style="margin:8px 14px 0;padding:9px 12px;border:1px solid #a7f3d0;border-radius:10px;background:#ecfdf5;color:#047857;font:700 12px/1.4 Segoe UI,Arial,sans-serif">🖥️ CHẾ ĐỘ CỤC BỘ · Không đăng nhập · Không đồng bộ Cloud · Dữ liệu chỉ lưu trên thiết bị này</div>
 <!-- Top Header -->
 <header class="topbar">
 <div class="topbar-brand">
@@ -4616,8 +4617,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
       // trước khi đăng nhập. Việc processAttendanceData() trên hàng chục nghìn
       // dòng mẫu ngay lúc mở trang có thể khóa main thread và làm Chrome báo
       // "Page Unresponsive", dù màn hình đăng nhập đã hiển thị.
-      const isHostedCloudApp = !window.CHAMCONG_LOCAL_ONLY && /^https?:$/.test(location.protocol) &&
-        !['localhost', '127.0.0.1'].includes(String(location.hostname || '').toLowerCase());
+      const isHostedCloudApp = false; // Bản HTML độc lập luôn chạy cục bộ.
       const hasAuthSession = (() => {
         try {
           return !!sessionStorage.getItem('CHAMCONG_AUTH_TOKEN_V143');
@@ -4631,7 +4631,7 @@ window.TICKET_DATA = {"leaveTickets":[{"Request No.":"LV2026120700278","Requeste
       // Dữ liệu Cloud chỉ được kéo sau xác thực; sau khi kéo xong mới gọi bridge
       // bên dưới để khôi phục snapshot vào giao diện.
       if (isHostedCloudApp) {
-        setSaveStatus('Đăng nhập để tải dữ liệu mới nhất từ Cloud', 'saved');
+        setSaveStatus('Chế độ cục bộ · Sẵn sàng nhập dữ liệu', 'saved');
       } else {
         const restored = await restorePersistentData();
         if (!restored) {
@@ -4784,15 +4784,8 @@ render();
 @media(max-width:600px){.attendance-calendar-card{padding:12px}.calendar-weekdays,.calendar-days{gap:3px}.calendar-day{min-height:62px;padding:5px 3px;border-radius:7px}.calendar-day.selected{padding:4px 2px}.calendar-day .day-num{font-size:11px;margin-bottom:3px}.calendar-day .day-counts{gap:2px}.calendar-day .day-counts span{font-size:8px;padding:1px 3px}.calendar-legend{gap:8px;font-size:10px}}
 
 </style>
-<button id="ccV149Btn" type="button" title="Kiểm tra phiên bản">V15.9 · Kiểm tra cập nhật</button>
-<section id="ccV149Panel" hidden role="dialog" aria-label="Thông tin phiên bản">
-<h3>🔄 Cập nhật Chấm Công</h3>
-<div id="ccV149State">Đang kiểm tra phiên bản…</div>
-<div class="muted" id="ccV149Date"></div>
-<div class="notes" id="ccV149Notes"></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="ccV149Check" type="button">Kiểm tra lại</button><button id="ccV149Reload" type="button" hidden>Tải lại bản mới</button><button id="ccV149Close" type="button" style="background:#e2e8f0;color:#0f172a">Đóng</button></div>
-<div class="muted" style="margin-top:9px">Kiểm tra tự động khi mở app và định kỳ mỗi 60 giây. Dữ liệu chấm công lưu trên thiết bị không bị xóa khi cập nhật.</div>
-</section>
+
+
 
 <!-- END CHAMCONG V15.0 VERSION CHECKER -->
 
