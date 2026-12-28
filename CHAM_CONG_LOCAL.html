@@ -793,6 +793,24 @@ body {
 .summary-table-wrap{overflow:auto;background:var(--surface,#fff);border:1px solid var(--border);border-radius:12px}.summary-table{width:100%;border-collapse:collapse;min-width:950px;font-size:12px}.summary-table th,.summary-table td{padding:10px 11px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}.summary-table th{background:var(--surface-soft,#f5f7fb);position:sticky;top:0;z-index:1}.summary-table th:nth-child(-n+3),.summary-table td:nth-child(-n+3){text-align:left}.summary-table tbody tr:hover{background:#f6f9ff}.summary-empty{padding:24px;text-align:center;color:var(--muted,#667085)}
 @media(max-width:800px){.summary-grid{grid-template-columns:1fr}#summarySheet{padding:14px}}
 
+
+/* Phase 6 — attendance trends */
+.attendance-trends-card{margin:0 0 18px;padding:18px;border:1px solid #dfe7f2;border-radius:16px;background:#fff;box-shadow:var(--shadow)}
+.attendance-trends-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.attendance-trends-head h2{margin:0;color:#14213d;font-size:18px}.attendance-trends-head p{margin:4px 0 0;color:#64748b;font-size:12px}
+.attendance-trends-controls{display:flex;gap:9px;flex-wrap:wrap}.attendance-trends-controls label{display:grid;gap:4px;color:#64748b;font-size:10px;font-weight:750}.attendance-trends-controls input,.attendance-trends-controls select{min-height:36px;padding:6px 9px;border:1px solid #dbe3ee;border-radius:8px;background:white;color:#24344d}
+.attendance-trends-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:13px}
+.attendance-trend-kpi{padding:11px;border:1px solid #e4eaf2;border-radius:10px;background:#f9fbfe}.attendance-trend-kpi strong{display:block;font-size:21px;color:#172b4d}.attendance-trend-kpi span{font-size:10px;color:#64748b}
+.attendance-trends-chart-wrap{padding:12px;border:1px solid #e8edf4;border-radius:11px}
+.attendance-trends-legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px;color:#64748b;font-size:10px}.attendance-trends-legend span{display:flex;align-items:center;gap:5px}.trend-dot{width:8px;height:8px;border-radius:50%;display:inline-block}.t-present{background:#16a36a}.t-leave{background:#e7ad36}.t-absent{background:#e05260}.t-pending{background:#94a3b8}
+.attendance-trends-chart{display:flex;align-items:flex-end;gap:5px;min-height:190px;overflow-x:auto;padding:12px 4px 2px}
+.trend-day{flex:1 0 24px;min-width:24px;display:flex;flex-direction:column;align-items:center;gap:5px;height:180px;justify-content:flex-end}
+.trend-stack{width:min(100%,34px);height:145px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:5px 5px 0 0;overflow:hidden;background:#f1f5f9}
+.trend-segment{width:100%;min-height:0}.trend-segment.present{background:#16a36a}.trend-segment.leave{background:#e7ad36}.trend-segment.absent{background:#e05260}.trend-segment.pending{background:#94a3b8}
+.trend-day-label{font-size:9px;color:#64748b}.trend-day-count{font-size:9px;color:#334155;font-weight:700}
+.attendance-trends-insight{margin-top:12px;padding:11px;border-radius:9px;background:#f3f7ff;color:#455a78;font-size:12px;line-height:1.5}
+@media(max-width:700px){.attendance-trends-card{padding:12px}.attendance-trends-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.attendance-trends-chart{min-height:170px}.trend-day{height:160px}.trend-stack{height:125px}}
+
 </style>
 <script id="chamcong-local-bootstrap">
 (()=>{window.CHAMCONG_LOCAL_ONLY=true;try{sessionStorage.setItem('CHAMCONG_AUTH_TOKEN_V143','LOCAL_ONLY');sessionStorage.setItem('CHAMCONG_AUTH_USER_V143',JSON.stringify({id:'local-admin',email:'local@device',role:'admin',name:'Quản trị cục bộ'}));}catch(e){console.warn('[Chấm Công cục bộ]',e);}})();
