@@ -8,7 +8,8 @@ APP_DIR = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "JABIL_AUTO_S
 DOWNLOAD_DIR = APP_DIR / "Downloads"
 PROFILE_DIR = APP_DIR / "ChromeProfile"
 CONFIG_FILE = APP_DIR / "config.json"
-APP_HTML = Path(__file__).resolve().parent / "CHAM_CONG_LOCAL.html"
+BASE_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+APP_HTML = BASE_DIR / "CHAM_CONG_LOCAL.html"
 
 SOURCES = [
     ("TimeAttend", "https://hcmhr.jblapps.com/eDB/TA/TimeAttend.aspx", ["timeattend"]),
@@ -75,7 +76,7 @@ class JabilSync:
             try:
                 loc = page.locator(selector).first
                 if loc.is_visible(timeout=1200):
-                    with page.expect_download(timeout=35000) as dl:
+                    with page.expect_download(timeout=8000) as dl:
                         loc.click(timeout=5000)
                     return dl.value
             except Exception:
@@ -102,6 +103,7 @@ class JabilSync:
 
     def run(self):
         saved = []
+        run_started = time.time()
         with sync_playwright() as p:
             context = self.launch(p)
             self.say("Chrome đã mở bằng hồ sơ JABIL_AUTO_SYNC. Nếu là lần đầu, hãy đăng nhập Jabil/Power BI trong cửa sổ Chrome.")
@@ -146,7 +148,7 @@ class JabilSync:
                 finally:
                     self.progress(idx+1, 5)
             # Add files manually downloaded into tool's folder, excluding files from prior runs.
-            recent = sorted([p for p in DOWNLOAD_DIR.iterdir() if p.is_file() and p.suffix.lower() in (".xlsx",".xls",".csv")], key=lambda x:x.stat().st_mtime, reverse=True)
+            recent = sorted([p for p in DOWNLOAD_DIR.iterdir() if p.is_file() and p.suffix.lower() in (".xlsx",".xls",".csv") and p.stat().st_mtime >= run_started], key=lambda x:x.stat().st_mtime, reverse=True)
             unique=[]
             for f in saved + recent:
                 if f not in unique and f.stat().st_size>100:
