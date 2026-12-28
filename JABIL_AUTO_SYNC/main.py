@@ -116,14 +116,35 @@ class JabilSync:
                     page.wait_for_timeout(int(self.cfg.get("wait_after_navigation_seconds", 5))*1000)
                     title = page.title()
                     self.say(f"  Trang: {title}")
-                    if "login" in page.url.lower() or "signin" in page.url.lower():
-                        self.say("  Cần đăng nhập. Hãy đăng nhập trong Chrome; tool sẽ chờ tối đa 3 phút.")
+                    # Detect login by both URL and visible page title/content. Some Jabil SSO pages
+                    # keep the original application URL while showing a login form.
+                    def login_visible():
                         try:
-                            page.wait_for_url(re.compile(r".*(hcmhr\\.jblapps\\.com|app\\.powerbi\\.com).*"), timeout=180000)
-                            page.wait_for_timeout(4000)
+                            title_now = (page.title() or "").lower()
+                            body_now = (page.locator("body").inner_text(timeout=1500) or "").lower()
+                            url_now = page.url.lower()
+                            return (
+                                "đăng nhập" in title_now or "sign in" in title_now or "login" in title_now
+                                or "đăng nhập" in body_now[:5000] or "sign in" in body_now[:5000]
+                                or "login" in url_now or "signin" in url_now
+                                or page.locator('input[type="password"]').count() > 0
+                            )
                         except Exception:
-                            self.say("  Chưa xác nhận đăng nhập; bỏ qua nguồn này.")
+                            return True
+                    if login_visible():
+                        self.say("  ĐANG CHỜ BẠN ĐĂNG NHẬP: nhập tài khoản trên cửa sổ Chrome vừa mở.")
+                        self.say("  Sau khi đăng nhập xong, giữ nguyên Chrome; tool sẽ tự nhận diện và tiếp tục.")
+                        deadline = time.time() + 300
+                        while time.time() < deadline:
+                            page.wait_for_timeout(1000)
+                            if not login_visible():
+                                break
+                        if login_visible():
+                            self.say("  Hết 5 phút nhưng trang vẫn ở màn hình đăng nhập. Chưa tải nguồn này.")
                             continue
+                        self.say("  ✓ Đã nhận diện đăng nhập thành công; đang tải dữ liệu…")
+                        page.wait_for_load_state("domcontentloaded", timeout=30000)
+                        page.wait_for_timeout(5000)
                     if name == "08_FILO_RAWDATA":
                         self.say("  Power BI: tìm lệnh xuất dữ liệu của visual báo cáo.")
                     try:
