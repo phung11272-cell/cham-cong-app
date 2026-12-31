@@ -1,3 +1,4 @@
+import datetime
 import json
 import os
 import re
@@ -13,6 +14,7 @@ from playwright.sync_api import sync_playwright
 
 APP_DIR = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "JABIL_AUTO_SYNC"
 DOWNLOAD_DIR = APP_DIR / "Downloads"
+LOG_DIR = APP_DIR / "logs"
 PROFILE_DIR = APP_DIR / "ChromeProfile"
 CONFIG_FILE = APP_DIR / "config.json"
 BASE_DIR = (
@@ -136,11 +138,12 @@ def find_recent_download(since_ts, keywords):
 
 
 class JabilSync:
-    def __init__(self, log, progress, set_waiting, skip_event):
+    def __init__(self, log, progress, set_waiting, skip_event, auto_close=False):
         self.log = log
         self.progress = progress
         self.set_waiting = set_waiting
         self.skip_event = skip_event
+        self.auto_close = auto_close
         self.cfg = load_config()
         DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -400,6 +403,12 @@ class JabilSync:
             self.say("Kết quả bộ nhập Chấm Công:")
             self.say(status[:2500])
             self.progress(total_steps, total_steps)
+            if self.auto_close:
+                self.say(
+                    "\nChế độ --auto-close: đã nhập đủ 4/4 file, tự đóng Chrome."
+                )
+                context.close()
+                return
             self.say(
                 "\nCửa sổ Chrome vẫn được giữ mở để bạn kiểm tra Dashboard và lưu/sao lưu dữ liệu. "
                 "Đóng Chrome khi hoàn tất."
@@ -408,11 +417,13 @@ class JabilSync:
 
 
 class App:
-    def __init__(self, root):
+    def __init__(self, root, auto_start=False, auto_close=False):
         self.root = root
+        self.auto_close = auto_close
         self.skip_event = threading.Event()
         load_config()
         DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        LOG_DIR.mkdir(parents=True, exist_ok=True)
 
         root.title("JABIL AUTO SYNC · Tự tải & nhập dữ liệu chấm công")
         root.geometry("780x560")
@@ -460,6 +471,9 @@ class App:
         )
         self.log(f"Thư mục tải: {DOWNLOAD_DIR}")
         self.log(f"File Chấm Công: {APP_HTML}")
+        if auto_start:
+            self.log("Chế độ tự động (--auto): bắt đầu chạy ngay…")
+            self.root.after(800, self.start)
 
     def open_data_dir(self):
         APP_DIR.mkdir(parents=True, exist_ok=True)
@@ -469,7 +483,18 @@ class App:
         load_config()
         os.startfile(str(CONFIG_FILE))
 
+    def _append_log_file(self, msg):
+        try:
+            LOG_DIR.mkdir(parents=True, exist_ok=True)
+            log_file = LOG_DIR / f"sync_{datetime.date.today().isoformat()}.log"
+            ts = datetime.datetime.now().strftime("%H:%M:%S")
+            with log_file.open("a", encoding="utf-8") as fh:
+                fh.write(f"[{ts}] {msg}\n")
+        except Exception:
+            pass
+
     def log(self, msg):
+        self._append_log_file(msg)
         self.root.after(
             0, lambda: (self.logbox.insert("end", msg + "\n"), self.logbox.see("end"))
         )
@@ -500,19 +525,27 @@ class App:
         def worker():
             try:
                 JabilSync(
-                    self.log, self.progress, self.set_waiting, self.skip_event
+                    self.log,
+                    self.progress,
+                    self.set_waiting,
+                    self.skip_event,
+                    auto_close=self.auto_close,
                 ).run()
             except Exception as e:
                 self.log("LỖI: " + str(e))
                 self.log(traceback.format_exc())
             finally:
                 self.set_waiting(False)
-                self.root.after(0, lambda: self.btn.configure(state="normal"))
+                if self.auto_close:
+                    self.root.after(1500, self.root.destroy)
+                else:
+                    self.root.after(0, lambda: self.btn.configure(state="normal"))
 
         threading.Thread(target=worker, daemon=True).start()
 
 
 if __name__ == "__main__":
+    args = {a.lower() for a in sys.argv[1:]}
     root = tk.Tk()
-    App(root)
+    App(root, auto_start="--auto" in args, auto_close="--auto-close" in args)
     root.mainloop()
